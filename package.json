@@ -1,0 +1,50 @@
+{
+  "name": "consent-management-service",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "dotenv": "^17.2.2",
+      "zod": "^4.1.13",
+      "typescript": "^5",
+      "@types/bun": "^1.3.4"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "check-types": "turbo check-types",
+    "dev:native": "turbo -F native dev",
+    "dev:web": "turbo -F web dev",
+    "dev:server": "turbo -F server dev",
+    "db:push": "turbo -F @consent-management-service/db db:push",
+    "db:studio": "turbo -F @consent-management-service/db db:studio",
+    "db:generate": "turbo -F @consent-management-service/db db:generate",
+    "db:migrate": "turbo -F @consent-management-service/db db:migrate",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "@consent-management-service/env": "workspace:*",
+    "@hono/swagger-ui": "^0.5.3",
+    "@hono/zod-openapi": "^1.2.2",
+    "dotenv": "catalog:",
+    "jose": "^6.1.3",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@consent-management-service/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.2",
+    "turbo": "^2.6.3",
+    "typescript": "catalog:"
+  },
+  "lint-staged": {
+    "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,astro,svelte}": ""
+  },
+  "packageManager": "bun@1.3.5"
+}

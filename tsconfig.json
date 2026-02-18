@@ -1,0 +1,3 @@
+{
+  "extends": "@consent-management-service/config/tsconfig.base.json"
+}
