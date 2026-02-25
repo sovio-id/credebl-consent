@@ -18,3 +18,14 @@ export const consentNotices = auth.table("consent_notices", {
     data_processors: text("data_processors").notNull(),
     user_data: text("user_data").notNull(),
 });
+
+export const consentReceipts = auth.table("consent_receipts", {
+    id: uuid("id").primaryKey().unique().notNull().defaultRandom(),
+    notice_id: uuid("notice_id").notNull().references(() => consentNotices.id, { onDelete: "cascade" }),
+    consent_id: uuid("consent_id").notNull(),
+    jws_payload: text("jws_payload").notNull(),
+    issued_at: timestamp("issued_at").notNull(),
+    delivered_at: timestamp("delivered_at").notNull(),
+    created_at: timestamp("created_at").notNull().defaultNow(),
+    updated_at: timestamp("updated_at").notNull().defaultNow(),
+});

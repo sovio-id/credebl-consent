@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { createConsentNoticeResponseSchema, ErrorSchema } from "./schema";
+import { createConsentNoticeResponseSchema, ErrorSchema, getConsentNoticeRespomseSchema } from "./schema";
 
 
 const createConsentNoticeSchema = z.object({
@@ -104,6 +104,215 @@ export const createConsentNoticeRoute = createRoute({
     },
     500: {
       description: "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+
+export const getConsentNoticeRoute = createRoute({
+  method: "get",
+  path: "/{noticeId}",
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
+  tags: ["Consent Notices"],
+  summary: "Get a specific consent notice",
+  description: "Retrieves a specific consent notice by its ID.",
+  request: {
+    params: z.object({
+			noticeId: z
+				.string()
+				.uuid("Invalid noticeId format. Must be a valid UUID")
+				.openapi({
+					param: { name: "noticeId", in: "path" },
+					example: "550e8400-e29b-41d4-a716-446655440000",
+				}),
+		}),
+  },
+  responses: {
+    200: {
+      description: "Consent notice retrieved successfully",
+      content: {
+        "application/json": {
+          schema: getConsentNoticeRespomseSchema,
+        },
+      },
+    },
+    404: {
+      description: "Not found - Consent notice not found",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    500: {
+      description: "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+export const getAllConsentNoticesRoute = createRoute({
+  method: "get",
+  path: "/all/{orgId}",
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
+  tags: ["Consent Notices"],
+  summary: "Get all consent notices",
+  description: "Retrieves all consent notices.",
+  request: {
+    params: z.object({
+      orgId: z
+        .string()
+        .uuid("Invalid orgId format. Must be a valid UUID")
+        .openapi({
+          example: "550e8400-e29b-41d4-a716-446655440000",
+        }),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Consent notices retrieved successfully",
+      content: {
+        "application/json": {
+          schema: z.array(getConsentNoticeRespomseSchema),
+        },
+      },
+    },
+    500: {
+      description: "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+export const updateConsentNoticeRoute = createRoute({
+  method: "put",
+  path: "/{noticeId}",
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
+  tags: ["Consent Notices"],
+  summary: "Update a specific consent notice",
+  description: "Updates a specific consent notice by its ID.",
+  request: {
+    params: z.object({
+			noticeId: z
+				.string()
+				.uuid("Invalid noticeId format. Must be a valid UUID")
+				.openapi({
+					param: { name: "noticeId", in: "path" },
+					example: "550e8400-e29b-41d4-a716-446655440000",
+				}),
+		}),
+    body:{
+			content: {
+				"application/json": {
+					schema: createConsentNoticeSchema,
+				},
+			},
+			description: "Update consent notice request body",
+			required: true,
+		}
+  },
+  responses: {
+    200: {
+      description: "Consent notice updated successfully",
+      content: {
+        "application/json": {
+          schema: getConsentNoticeRespomseSchema,
+        },
+      },
+    },
+    400: {
+      description:
+        "Bad request - Invalid appIdentifierId or request parameters",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    404: {
+      description:
+        "Not found - Consent notice not found",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    500: {
+      description:
+        "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+export const deleteConsentNoticeRoute = createRoute({
+  method: "delete",
+  path: "/{noticeId}",
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
+  tags: ["Consent Notices"],
+  summary: "Delete a specific consent notice",
+  description: "Deletes a specific consent notice by its ID.",
+  request: {
+    params: z.object({
+			noticeId: z
+				.string()
+				.uuid("Invalid noticeId format. Must be a valid UUID")
+				.openapi({
+					param: { name: "noticeId", in: "path" },
+					example: "550e8400-e29b-41d4-a716-446655440000",
+				}),
+		}),
+  },
+  responses: {
+    204: {
+      description: "Consent notice deleted successfully",
+    },
+    404: {
+      description:
+        "Not found - Consent notice not found",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    500: {
+      description:
+        "Internal server error",
       content: {
         "application/json": {
           schema: ErrorSchema,

@@ -2,8 +2,9 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-import { createConsentNoticeRoutes } from "./routes/consentNotice/handler";
+import { consentNoticeRoutes } from "./routes/consentNotice/handler";
 import { jwtAuth } from "./auth";
+import { consentReceiptRoutes } from "./routes/consentReceipts/handler";
 
 const app = new OpenAPIHono();
 
@@ -22,7 +23,8 @@ app.get("/", (c) => {
 });
 
 // app.use(customLogger());
-app.route("/api/consent-notice", createConsentNoticeRoutes);
+app.route("/api/consent-notice", consentNoticeRoutes);
+app.route("/api/consent-receipt", consentReceiptRoutes);
 app.doc("/openapi.json", {
 	openapi: "3.0.0",
 	info: {
