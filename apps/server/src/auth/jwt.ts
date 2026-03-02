@@ -55,103 +55,123 @@ function extractRoles(payload: JwtPayload): CredeblRole[] {
     validRoles.includes(role as CredeblRole),
   );
 }
+type Route = {
+  method: string;
+  path: string;
+};
+
+function pathToRegex(path: string): RegExp {
+  const escaped = path.replace(/\//g, "\\/").replace(/:[^/]+/g, "[^/]+"); // Replace :param with generic matcher
+
+  return new RegExp(`^${escaped}$`, "i");
+}
+
+function isRouteMatch(method: string, path: string, routes: Route[]) {
+  return routes.some((route) => {
+    if (route.method !== method) return false;
+
+    const regex = pathToRegex(route.path);
+    return regex.test(path);
+  });
+}
 
 export const jwtAuth = createMiddleware(async (c, next) => {
-  // const excludePaths = ["/api/consent-notice"];
-//   const publicRoutes = [{ method: "GET", path: "/api/consent-notice" }];
-//   const isPublic = publicRoutes.some(
-//     (route) =>
-//       route.method === c.req.method && c.req.path.startsWith(route.path),
-//   );
-//   console.log(`Incoming request: ${c.req.method} ${c.req.path}`);
-//   console.log("------", isPublic, "------");
-//   if (isPublic) {
-//     console.log(`Skipping JWT authentication for path: ${c.req.path}`);
-//     await next();
-//     return;
-//   }
-  console.log("Performing JWT authentication");
-  const authHeader = c.req.header("Authorization");
-  if (!authHeader) {
-    throw new HTTPException(401, {
-      message: "Authorization header is required",
-    });
-  }
-
-  const parts = authHeader.split(" ");
-  if (parts.length !== 2 || parts[0] !== "Bearer") {
-    throw new HTTPException(401, {
-      message: "Invalid authorization header format. Expected: Bearer <token>",
-    });
-  }
-
-  const token = parts[1]!;
-  const keycloakUrl = process.env.KEYCLOAK_URL;
-  const keycloakRealm = process.env.KEYCLOAK_REALM;
-
-  if (!keycloakUrl || !keycloakRealm) {
-    throw new HTTPException(500, {
-      message: "Server configuration error: Keycloak settings not configured",
-    });
-  }
-
-  const expectedIssuer = `${keycloakUrl}/realms/${keycloakRealm}`;
-  try {
-    const unverified = jose.decodeJwt(token) as JwtPayload;
-    if (unverified.iss !== expectedIssuer) {
-      throw new HTTPException(401, {
-        message: `Invalid token issuer. Expected: ${expectedIssuer}`,
-      });
-    }
-
-    const jwks = getJwksKeySet(expectedIssuer);
-
-    const { payload } = await jose.jwtVerify(token, jwks, {
-      issuer: expectedIssuer,
-      algorithms: ["RS256"],
-    });
-
-    const jwtPayload = payload as unknown as JwtPayload;
-    const user: AuthUser = {
-      id: jwtPayload.sub,
-      email: jwtPayload.email,
-      name: jwtPayload.name || jwtPayload.preferred_username,
-      roles: extractRoles(jwtPayload),
-      clientRoles: jwtPayload.resource_access || {},
-      ecosystemAccess: jwtPayload.ecosystem_access || {},
-      sessionId: jwtPayload.sid,
-      rawPayload: jwtPayload,
-    };
-    c.set("user", user);
-
+  console.log(`Incoming request: sdfsfdsa${c.req.method} ${c.req.path}`);
+  // const paramRegex = "([^/]+)"; // Matches any character except /
+  const publicRoutes = [
+    { method: "GET", path: "/api/consent-notice/:noticeId" },
+  ];
+  console.log(`Incoming request: ${c.req.method} ${c.req.path}`);
+  const isPublicNew = isRouteMatch(c.req.method, c.req.path, publicRoutes);
+  console.log(`Is public route (new method): ${isPublicNew}`);
+  if (isPublicNew) {
     await next();
-  } catch (error) {
-    if (error instanceof HTTPException) {
-      throw error;
-    }
-
-    if (error instanceof jose.errors.JWTExpired) {
+  } else {
+    console.log(`JWT authentication required for path: ${c.req.path}`);
+    console.log("Performing JWT authentication");
+    const authHeader = c.req.header("Authorization");
+    if (!authHeader) {
       throw new HTTPException(401, {
-        message: "Token has expired",
+        message: "Authorization header is required",
       });
     }
 
-    if (error instanceof jose.errors.JWTClaimValidationFailed) {
+    const parts = authHeader.split(" ");
+    if (parts.length !== 2 || parts[0] !== "Bearer") {
       throw new HTTPException(401, {
-        message: `Token validation failed: ${error.message}`,
+        message:
+          "Invalid authorization header format. Expected: Bearer <token>",
       });
     }
 
-    if (error instanceof jose.errors.JWSSignatureVerificationFailed) {
-      throw new HTTPException(401, {
-        message: "Invalid token signature",
+    const token = parts[1]!;
+    const keycloakUrl = process.env.KEYCLOAK_URL;
+    const keycloakRealm = process.env.KEYCLOAK_REALM;
+
+    if (!keycloakUrl || !keycloakRealm) {
+      throw new HTTPException(500, {
+        message: "Server configuration error: Keycloak settings not configured",
       });
     }
 
-    console.error("JWT verification error:", error);
-    throw new HTTPException(401, {
-      message: "Invalid or malformed token",
-    });
+    const expectedIssuer = `${keycloakUrl}/realms/${keycloakRealm}`;
+    try {
+      const unverified = jose.decodeJwt(token) as JwtPayload;
+      if (unverified.iss !== expectedIssuer) {
+        throw new HTTPException(401, {
+          message: `Invalid token issuer. Expected: ${expectedIssuer}`,
+        });
+      }
+
+      const jwks = getJwksKeySet(expectedIssuer);
+
+      const { payload } = await jose.jwtVerify(token, jwks, {
+        issuer: expectedIssuer,
+        algorithms: ["RS256"],
+      });
+
+      const jwtPayload = payload as unknown as JwtPayload;
+      const user: AuthUser = {
+        id: jwtPayload.sub,
+        email: jwtPayload.email,
+        name: jwtPayload.name || jwtPayload.preferred_username,
+        roles: extractRoles(jwtPayload),
+        clientRoles: jwtPayload.resource_access || {},
+        ecosystemAccess: jwtPayload.ecosystem_access || {},
+        sessionId: jwtPayload.sid,
+        rawPayload: jwtPayload,
+      };
+      c.set("user", user);
+
+      await next();
+    } catch (error) {
+      if (error instanceof HTTPException) {
+        throw error;
+      }
+
+      if (error instanceof jose.errors.JWTExpired) {
+        throw new HTTPException(401, {
+          message: "Token has expired",
+        });
+      }
+
+      if (error instanceof jose.errors.JWTClaimValidationFailed) {
+        throw new HTTPException(401, {
+          message: `Token validation failed: ${error.message}`,
+        });
+      }
+
+      if (error instanceof jose.errors.JWSSignatureVerificationFailed) {
+        throw new HTTPException(401, {
+          message: "Invalid token signature",
+        });
+      }
+
+      console.error("JWT verification error:", error);
+      throw new HTTPException(401, {
+        message: "Invalid or malformed token",
+      });
+    }
   }
 });
 
