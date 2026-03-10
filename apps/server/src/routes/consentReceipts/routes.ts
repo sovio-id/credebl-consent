@@ -1,28 +1,64 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { createConsentReceiptResponseSchema, ErrorSchema, fetchConsentReceiptResponseSchema } from "./schema";
-
+import {
+  createConsentReceiptResponseSchema,
+  ErrorSchema,
+  fetchConsentReceiptResponseSchema,
+} from "./schema";
 
 const createConsentReceiptSchema = z.object({
-  notice_id: z.string().uuid("Invalid noticeId format. Must be a valid UUID").openapi({
-    example: "550e8400-e29b-41d4-a716-446655440000",
+  notice_id: z
+    .string()
+    .uuid("Invalid noticeId format. Must be a valid UUID")
+    .openapi({
+      example: "550e8400-e29b-41d4-a716-446655440000",
+    }),
+  consent_id: z
+    .string()
+    .openapi({
+      example: "550e8400-e29b-41d4-a716-446655440000",
+    }),
+  jws_payload: z.string().openapi({
+    example:
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
   }),
-  consent_id: z.string().uuid("Invalid consentId (Consent record id) format. Must be a valid UUID").openapi({
-    example: "550e8400-e29b-41d4-a716-446655440000",
+  issued_at: z
+    .string()
+    .datetime(
+      "Invalid issued_at format. Must be a valid ISO 8601 datetime string",
+    )
+    .openapi({
+      example: "2023-12-31T23:59:59Z",
+    }),
+  delivered_at: z
+    .string()
+    .datetime(
+      "Invalid delivered_at format. Must be a valid ISO 8601 datetime string",
+    )
+    .openapi({
+      example: "2023-12-31T23:59:59Z",
+    }),
+  userSignature: z.object({
+    protected: z.string().openapi({
+      example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+      description: "Base64URL-encoded protected header",
+    }),
+    payload: z.string().openapi({
+      example: "eyJ1c2VySWQiOiIxMjM0NSJ9",
+      description: "Base64URL-encoded payload",
+    }),
+    signature: z.string().openapi({
+      example: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+      description: "Base64URL-encoded signature",
+    }),
   }),
-  jws_payload: z.string().max(1000, "JWS payload exceeds maximum length of 1000 characters").openapi({
-    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+  userPublicKey: z.string().openapi({
+    example: "Base64-encoded user public key",
   }),
-  issued_at: z.string().datetime("Invalid issued_at format. Must be a valid ISO 8601 datetime string").openapi({
-    example: "2023-12-31T23:59:59Z",
-  }),
-  delivered_at: z.string().datetime("Invalid delivered_at format. Must be a valid ISO 8601 datetime string").openapi({
-    example: "2023-12-31T23:59:59Z",
-  })
 });
 
 export const createConsentReceiptRoute = createRoute({
   method: "post",
-  path:'/',
+  path: "/",
   security: [
     {
       bearerAuth: [],
@@ -93,7 +129,9 @@ export const getConsentReceiptRoute = createRoute({
   description: "Retrieves a specific consent receipt by its ID.",
   request: {
     params: z.object({
-      receiptId: z.string().uuid("Invalid receiptId format. Must be a valid UUID"),
+      receiptId: z
+        .string()
+        .uuid("Invalid receiptId format. Must be a valid UUID"),
     }),
   },
   responses: {
@@ -106,8 +144,7 @@ export const getConsentReceiptRoute = createRoute({
       },
     },
     404: {
-      description:
-        "Not found - Consent receipt not found",
+      description: "Not found - Consent receipt not found",
       content: {
         "application/json": {
           schema: ErrorSchema,
@@ -138,7 +175,9 @@ export const getAllConsentReceiptsRoute = createRoute({
   description: "Retrieves all consent receipts.",
   request: {
     params: z.object({
-      noticeId: z.string().uuid("Invalid noticeId format. Must be a valid UUID"),
+      noticeId: z
+        .string()
+        .uuid("Invalid noticeId format. Must be a valid UUID"),
     }),
   },
   responses: {
@@ -174,7 +213,9 @@ export const deleteConsentReceiptRoute = createRoute({
   description: "Deletes a specific consent receipt by its ID.",
   request: {
     params: z.object({
-      receiptId: z.string().uuid("Invalid receiptId format. Must be a valid UUID"),
+      receiptId: z
+        .string()
+        .uuid("Invalid receiptId format. Must be a valid UUID"),
     }),
   },
   responses: {
@@ -182,8 +223,7 @@ export const deleteConsentReceiptRoute = createRoute({
       description: "Consent receipt deleted successfully",
     },
     404: {
-      description:
-        "Not found - Consent receipt not found",
+      description: "Not found - Consent receipt not found",
       content: {
         "application/json": {
           schema: ErrorSchema,

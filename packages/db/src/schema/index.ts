@@ -22,7 +22,7 @@ export const consentNotices = auth.table("consent_notices", {
 export const consentReceipts = auth.table("consent_receipts", {
     id: uuid("id").primaryKey().unique().notNull().defaultRandom(),
     notice_id: uuid("notice_id").notNull().references(() => consentNotices.id, { onDelete: "cascade" }),
-    consent_id: uuid("consent_id").notNull(),
+    consent_id: text("consent_id").notNull(),
     jws_payload: text("jws_payload").notNull(),
     issued_at: timestamp("issued_at").notNull(),
     delivered_at: timestamp("delivered_at").notNull(),

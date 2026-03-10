@@ -1,0 +1,1 @@
+ALTER TABLE "consent_management"."consent_receipts" ALTER COLUMN "consent_id" SET DATA TYPE text;
