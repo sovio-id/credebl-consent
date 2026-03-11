@@ -12,11 +12,17 @@ app.use(createConsentNoticeRoute.getRoutingPath(), async (c, next) => {
 });
 app.openapi(createConsentNoticeRoute, createConsentNoticeHandler);
 
-// Define the route for retrieving a consent notice by ID
+// Define the route for retrieving a consent notice by ID or notice code
 app.use(getConsentNoticeRoute.getRoutingPath(), async (c, next) => {
 	await next();
 });
 app.openapi(getConsentNoticeRoute, getConsentNoticeHandler);
+
+// // Define the route for retrieving a consent notice by notice code
+// app.use(getConsentNoticeByNoticeCodeRoute.getRoutingPath(), async (c, next) => {
+// 	await next();
+// });
+// app.openapi(getConsentNoticeByNoticeCodeRoute, getConsentNoticeByNoticeCodeHandler);
 
 // Define the route for retrieving all consent notices for an organization
 app.use(getAllConsentNoticesRoute.getRoutingPath(), async (c, next) => {

@@ -1,0 +1,1 @@
+ALTER TABLE "consent_management"."consent_notices" ADD COLUMN "notice_code" text NOT NULL;

@@ -9,7 +9,7 @@ export const createConsentNoticeResponseSchema = z.object({
   noticeId: z.string(),
 });
 
-export const getConsentNoticeRespomseSchema = z.object({
+export const getConsentNoticeResponseSchema = z.object({
   id: z.string(),
   title: z.string(),
   description: z.string(),

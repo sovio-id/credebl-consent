@@ -23,96 +23,6 @@ interface JwsSignature {
   signature: string | undefined;
 }
 export type KeyAlgorithm = "ES256" | "EdDSA" | "RS256";
-// export function createHmacFast(message: string, secret: string) {
-//   return createHmac("sha256", secret).update(message).digest("hex");
-// }
-// export async function createHmacSHA256(
-//   message: string,
-//   secret: string,
-// ): Promise<string> {
-//   const encoder = new TextEncoder();
-
-//   const key = await crypto.subtle.importKey(
-//     "raw",
-//     encoder.encode(secret),
-//     {
-//       name: "HMAC",
-//       hash: "SHA-256",
-//     },
-//     false,
-//     ["sign"],
-//   );
-//   console.log("Key::", key);
-//   const signature = await crypto.subtle.sign(
-//     "HMAC",
-//     key,
-//     encoder.encode(message),
-//   );
-
-//   // Convert ArrayBuffer → Hex string
-//   return Buffer.from(signature).toString("hex");
-// }
-// function base64UrlDecode(data: string): Uint8Array {
-//   const buffer = Buffer.from(data, "base64url");
-//   return new Uint8Array(buffer);
-// }
-// function base64UrlEncode(data: string | Uint8Array): string {
-//   const buffer =
-//     typeof data === "string" ? Buffer.from(data) : Buffer.from(data);
-//   return buffer.toString("base64url");
-// }
-// async function verify(
-//   jws: any,
-//   publicKey: Uint8Array,
-//   algorithm: any,
-// ): Promise<boolean> {
-//   if (algorithm === "EdDSA") {
-//     try {
-//       console.log("publicKey::", publicKey);
-//       const joseKey = await importSPKI(
-//         Buffer.from(publicKey).toString("utf-8"),
-//         "EdDSA",
-//       );
-//       console.log("joseKey", joseKey);
-//       const jwsStr = `${jws.protected}.${jws.payload}.${jws.signature}`;
-//       await jwtVerify(jwsStr, joseKey);
-//       return true;
-//     } catch (error) {
-//       console.error("Signature verification failed", error);
-//       return false;
-//     }
-//   }
-//   const signInput = `${jws.protected}.${jws.payload}`;
-//   const signInputBytes = Buffer.from(signInput);
-//   const signature = base64UrlDecode(jws.signature);
-
-//   if (algorithm === "ES256") {
-//     const ecPubKey = createPublicKey(Buffer.from(publicKey).toString());
-//     const verifier = createVerify("SHA256");
-//     verifier.update(signInputBytes);
-//     return verifier.verify(
-//       { key: ecPubKey, dsaEncoding: "ieee-p1363" },
-//       signature,
-//     );
-//   } else if (algorithm === "RS256") {
-//     const rsaPubKey = createPublicKey(Buffer.from(publicKey).toString());
-//     const verifier = createVerify("RSA-SHA256");
-//     verifier.update(signInputBytes);
-//     return verifier.verify(rsaPubKey, signature);
-//   }
-//   throw new Error(`Unsupported algorithm: ${algorithm}`);
-// }
-
-// async function verifyUserSignatureOnRecord(
-//   record: any,
-//   signature: any,
-//   userDid: Uint8Array,
-// ): Promise<boolean> {
-//   if (!userDid) {
-//     throw new Error("User public key not set. Call setUserPublicKey() first.");
-//   }
-//   return verify(signature, userDid, "EdDSA");
-// }
 
 async function generateHMAC(userDid: string, payload: string, secret: string) {
   const userSecret = createHmac("sha256", secret).update(userDid).digest();
@@ -183,64 +93,11 @@ async function verifySignature(
       };
     }
   }
-  console.log("result:::", result);
   const verificationResult = await verifyJws(userSignature, result);
   console.log("user signature verification result", verificationResult);
   console.log("─".repeat(60));
   return verificationResult;
 }
-
-// async function decodePrivateKey(privateKey:string){
-// if (!privateKey) {
-//   throw new Error("PRIVATE_KEY_BASE64 missing");
-// }
-
-// // Convert Base64 → PEM
-// const privateKeyPem = Buffer.from(privateKey, "base64").toString("utf8");
-// console.log('privateKeyPem', privateKeyPem)
-// // Create key object
-// // const privateKeyResult = createPrivateKey({
-// //   key: privateKeyPem,
-// //   format: "pem",
-// // });
-// return privateKeyPem
-// }
-
-// async function signHash(
-//   payload: Record<string, unknown>,
-//   privateKey: string,
-//   algorithm: KeyAlgorithm,
-//   headers: Record<string, string> = {}
-// ) {
-//   // Canonicalize payload
-//   const canonicalPayload = canonicalize(payload);
-//   const payloadBytes = Buffer.from(canonicalPayload!);
-
-//   // Decode Base64 private key from .env
-//   const convertedPrivateKey = Buffer.from(privateKey, "base64").toString("utf8");
-
-//   const joseHeaders = {
-//     alg: algorithm,
-//     typ: "JWT",
-//     ...headers,
-//   };
-
-//   // Import key for jose
-//   const joseKey = await importPKCS8(convertedPrivateKey, algorithm);
-
-//   // Sign using JWS compact format
-//   const jws = await new CompactSign(payloadBytes)
-//     .setProtectedHeader(joseHeaders)
-//     .sign(joseKey);
-
-//   const [protectedHeader, payloadPart, signature] = jws.split(".");
-
-//   return {
-//     protected: protectedHeader,
-//     payload: payloadPart,
-//     signature: signature,
-//   };
-// }
 
 export async function signJws(
   payload: Record<string, unknown>,
@@ -248,7 +105,7 @@ export async function signJws(
   algorithm: KeyAlgorithm,
   headers: Record<string, unknown> = {},
 ) {
-  // 1️⃣ Canonicalize payload
+  // Canonicalize payload
   const canonicalPayload = canonicalize(payload);
   if (!canonicalPayload) {
     throw new Error("Payload canonicalization failed");
@@ -256,15 +113,15 @@ export async function signJws(
 
   const payloadBytes = Buffer.from(canonicalPayload);
 
-  // 2️⃣ Decode private key from .env
+  // Decode private key from .env
   const privateKeyPem = Buffer.from(privateKeyBase64, "base64").toString(
     "utf8",
   );
 
-  // 3️⃣ Import key for JOSE
+  // Import key for JOSE
   const key = await importPKCS8(privateKeyPem, algorithm);
 
-  // 4️⃣ Create JWS
+  // Create JWS
   const jws = await new CompactSign(payloadBytes)
     .setProtectedHeader({
       alg: algorithm,
@@ -273,7 +130,7 @@ export async function signJws(
     })
     .sign(key);
 
-  // 5️⃣ Split JWS
+  // Split JWS
   const [protectedHeader, payloadPart, signature] = jws.split(".");
 
   return {

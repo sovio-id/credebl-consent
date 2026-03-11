@@ -41,6 +41,8 @@
     "jsonwebtoken": "^9.0.3",
     "key-did-resolver": "^4.0.0",
     "multiformats": "^13.4.2",
+    "nanoid": "^5.1.6",
+    "uuid": "^13.0.0",
     "web-did-resolver": "^2.0.32",
     "zod": "catalog:"
   },

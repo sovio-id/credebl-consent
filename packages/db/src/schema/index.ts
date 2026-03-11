@@ -4,6 +4,7 @@ export const auth = pgSchema(process.env.DATABASE_SCHEMA || "consent_management"
 
 export const consentNotices = auth.table("consent_notices", {
     id: uuid("id").primaryKey().unique().notNull().defaultRandom(),
+    notice_code: text("notice_code").notNull(),
     title: text("title").notNull(),
     description: text("description").notNull(),
     language: text("language").notNull(),

@@ -22,6 +22,13 @@
       "when": 1772702975209,
       "tag": "0002_consent-id-datatype-change",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1773210655360,
+      "tag": "0003_added_notice_code_in_consent_notice",
+      "breakpoints": true
     }
   ]
 }
