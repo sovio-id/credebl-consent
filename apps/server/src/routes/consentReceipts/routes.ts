@@ -77,6 +77,9 @@ export const createConsentReceiptRoute = createRoute({
       description: "Create consent receipt request body",
       required: true,
     },
+    query: z.object({
+      transactionId: z.string().nonempty("Please provide the transaction id"),
+    }),
   },
   responses: {
     201: {

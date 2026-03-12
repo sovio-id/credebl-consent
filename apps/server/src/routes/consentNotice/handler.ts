@@ -41,7 +41,7 @@ export async function createConsentNoticeHandler(context: any) {
     console.log("fetchNoticeByNoticeCode", notices);
     if (notices.length) {
       return context.json(
-        { error: "Consent notice exsits with same version" },
+        { error: "Consent notice exists with same version" },
         404 as const,
       );
     }
@@ -68,6 +68,7 @@ export async function createConsentNoticeHandler(context: any) {
 export async function getConsentNoticeHandler(context: any) {
   const { noticeId } = context.req.valid("param");
   console.log("noticeId", noticeId);
+  const { transactionId } = context.req.valid("query");
   const { organization_id, created_at, updated_at, ...noticeColumns } =
     getTableColumns(schema.consentNotices);
   const isUUID = z.string().uuid().safeParse(noticeId).success;
@@ -83,6 +84,14 @@ export async function getConsentNoticeHandler(context: any) {
     .limit(1);
   if (!notice) {
     return context.json({ error: "Consent notice not found" }, 404 as const);
+  }
+  if(transactionId){
+    const result={
+        "consent_notice": notice,
+        "consent_submit_endpoint": `${process.env.APP_URL}/api/consent/${transactionId}`,
+        "consent_reject_endpoint":`${process.env.APP_URL}/api/consent/reject/${transactionId}`
+    }
+    return context.json(result, 200 as const)
   }
   return context.json(notice, 200 as const);
 }
@@ -113,20 +122,18 @@ export async function getAllConsentNoticesHandler(context: any) {
   const page = pageNumber || 1;
   const perPageSize = pageSize || 10;
   const offset = (page - 1) * perPageSize;
-  const conditions = [
-  eq(schema.consentNotices.organization_id, orgId),
-];
+  const conditions = [eq(schema.consentNotices.organization_id, orgId)];
 
-if (search) {
-  const searchCondition = or(
-    ilike(schema.consentNotices.notice_code, `%${search}%`),
-    ilike(schema.consentNotices.title, `%${search}%`)
-  );
+  if (search) {
+    const searchCondition = or(
+      ilike(schema.consentNotices.notice_code, `%${search}%`),
+      ilike(schema.consentNotices.title, `%${search}%`),
+    );
 
-  if (searchCondition) {
-    conditions.push(searchCondition);
+    if (searchCondition) {
+      conditions.push(searchCondition);
+    }
   }
-}
   const notices = await db
     .select()
     .from(schema.consentNotices)

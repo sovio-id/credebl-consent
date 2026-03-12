@@ -22,6 +22,15 @@ interface JwsSignature {
   payload: string | undefined;
   signature: string | undefined;
 }
+interface ConsentRecord {
+  id: string;
+  created_at: Date;
+  updated_at: Date;
+  status: string;
+  transactionId: string;
+  noticeId: string;
+  record: unknown;
+}
 export type KeyAlgorithm = "ES256" | "EdDSA" | "RS256";
 
 async function generateHMAC(userDid: string, payload: string, secret: string) {
@@ -168,8 +177,8 @@ async function signReceiptHash(receiptHash: string): Promise<JwsSignature> {
 
   return await signJws(
     payload as unknown as Record<string, unknown>,
-    process.env.CONTROLLER_PRIVATE_KEY, // TODO: Currently we fetch from env later on we need to fetch dyanmic value.
-    "ES256", // TODO: We need to check how we can fetch this algoritham
+    process.env.CONTROLLER_PRIVATE_KEY, // TODO: Currently we fetch from env later on we need to fetch dynamic value.
+    "ES256", // TODO: We need to check how we can fetch this algorithm
     {
       signedBy: "DigiYatraCMS",
       "signature-type": "receipt-hash",
@@ -177,11 +186,24 @@ async function signReceiptHash(receiptHash: string): Promise<JwsSignature> {
   );
 }
 
+async function storeConsentRecord(
+  payload: any,
+): Promise<ConsentRecord | undefined> {
+  console.log('payload',payload)
+  const [insertedRow] = await db
+    .insert(schema.consentRecords)
+    .values(payload)
+    .returning();
+  console.log("Inserted consent receipt into database:", insertedRow);
+  return insertedRow;
+}
+
 export async function createConsentReceiptHandler(context: any) {
   const body = context.req.valid("json");
-  const decodedToken: any = jwt.decode(body.jws_payload);
+  const { transactionId } = context.req.valid("query");
+  const decodedConsentRecord: any = jwt.decode(body.jws_payload);
 
-  // step-2: create hmac hash with received user did and generate the hash do sign using master secrate.
+  // step-2: create hmac hash with received user did and generate the hash do sign using master secrete.
   const userDid: Uint8Array = Buffer.from(body.userPublicKey || "");
   if (!userDid) {
     return context.json(
@@ -199,23 +221,35 @@ export async function createConsentReceiptHandler(context: any) {
       400 as const,
     );
   }
-
+  console.log('decodedConsentRecord',decodedConsentRecord)
+  // Store consent record in DB
+  const consentRecordDetails = {
+    id: decodedConsentRecord.consentRecord.consentId,
+    transactionId,
+    noticeId: body.notice_id,
+    record: decodedConsentRecord.consentRecord,
+    status: "ConsentGiven",
+    created_at: new Date(),
+    updated_at: new Date(),
+  };
+  const storedConsentRecord = await storeConsentRecord(consentRecordDetails);
+  console.log("storedConsentRecord", storedConsentRecord);
   const consentReceiptData = {
     receiptId: `CR-${Date.now()}`,
     version: "1.0",
     issuedAt: new Date().toISOString(),
 
-    consentRecordId: decodedToken.consentRecord.id,
+    consentRecordId: decodedConsentRecord.consentRecord.consentId,
 
-    controller: decodedToken.consentRecord.dataController,
+    controller: decodedConsentRecord.consentRecord.dataController,
 
     dataSubject: {
       identifier: userDid,
     },
 
-    purpose: decodedToken.consentRecord.purpose,
+    purpose: decodedConsentRecord.consentRecord.purpose,
 
-    personalData: decodedToken.consentRecord.personalData,
+    personalData: decodedConsentRecord.consentRecord.personalData,
 
     validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
   };
@@ -226,7 +260,7 @@ export async function createConsentReceiptHandler(context: any) {
   console.log("generatedHash", generatedHash);
   console.log("=".repeat(60));
   const controllerSignature = await signReceiptHash(generatedHash);
-  console.log('controllerSignature:::',controllerSignature)
+  console.log("controllerSignature:::", controllerSignature);
   console.log("=".repeat(60));
 
   // generate signature of generated hash
@@ -245,9 +279,9 @@ export async function createConsentReceiptHandler(context: any) {
 
   // step-3: Generate the bundle with the hash and other details and store in db.
   const finalBundle = {
-    walletSignature:body.userSignature,
+    walletSignature: body.userSignature,
     controllerSignature,
-    consentRecord: decodedToken.consentRecord,
+    consentRecord: decodedConsentRecord.consentRecord,
     consentReceipt: consentReceiptData,
     integrity: {
       method: "HMAC-SHA256", // It should be same as the method used in generateHMAC function
@@ -259,6 +293,7 @@ export async function createConsentReceiptHandler(context: any) {
     .insert(schema.consentReceipts)
     .values({
       ...body,
+      status:"ConsentGiven",
       issued_at: new Date(body.issued_at),
       delivered_at: new Date(body.delivered_at),
     })

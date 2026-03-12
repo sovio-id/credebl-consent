@@ -68,10 +68,13 @@ export const createConsentNoticeRoute = createRoute({
         .openapi({
           param: { name: "orgId", in: "path" },
           example: "550e8400-e29b-41d4-a716-446655440000",
-        })
+        }),
     }),
     query: z.object({
-      noticeCode: z.string().regex(/^CN-[A-Z0-9]{6}$/).optional(),
+      noticeCode: z
+        .string()
+        .regex(/^CN-[A-Z0-9]{6}$/)
+        .optional(),
     }),
     body: {
       content: {
@@ -141,6 +144,9 @@ export const getConsentNoticeRoute = createRoute({
           param: { name: "noticeId", in: "path" },
           example: "550e8400-e29b-41d4-a716-446655440000",
         }),
+    }),
+    query: z.object({
+      transactionId: z.string().optional(),
     }),
   },
   responses: {
@@ -242,19 +248,10 @@ export const getAllConsentNoticesRoute = createRoute({
         }),
     }),
     query: z.object({
-     pageNumber: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .default(1),
+      pageNumber: z.coerce.number().int().min(1).default(1),
 
-    pageSize: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(50)
-      .default(10),
-      search:z.string().optional()
+      pageSize: z.coerce.number().int().min(1).max(50).default(10),
+      search: z.string().optional(),
     }),
   },
   responses: {
