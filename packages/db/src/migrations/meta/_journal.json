@@ -15,6 +15,13 @@
       "when": 1773646155539,
       "tag": "0001_added_new_column_in_consent_record",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1773657787557,
+      "tag": "0002_removed_unused_field_from_consent_receipt",
+      "breakpoints": true
     }
   ]
 }

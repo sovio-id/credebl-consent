@@ -187,19 +187,31 @@ async function signReceiptHash(receiptHash: string): Promise<JwsSignature> {
 async function storeConsentRecord(
   payload: any,
 ): Promise<ConsentRecord | undefined> {
-  console.log('payload',payload)
-  const [insertedRow] = await db
-    .insert(schema.consentRecords)
-    .values(payload)
-    .returning();
-  console.log("Inserted consent receipt into database:", insertedRow);
-  return insertedRow;
+  try {
+    const [insertedRow] = await db
+      .insert(schema.consentRecords)
+      .values(payload)
+      .returning();
+
+    return insertedRow;
+  } catch (error: any) {
+    const dbError = error?.cause;
+
+    if (dbError?.code === "23505") {
+      console.log("Duplicate consent record detected");
+      return undefined;
+    }
+
+    throw error;
+  }
 }
 
 export async function createConsentReceiptHandler(context: any) {
   const body = context.req.valid("json");
+  const user = context.get("user");
   const { transactionId } = context.req.valid("query");
   const decodedConsentRecord: any = jwt.decode(body.jws_payload);
+  console.log("user:::", JSON.stringify(user));
 
   // step-2: create hmac hash with received user did and generate the hash do sign using master secrete.
   const userDid: Uint8Array = Buffer.from(body.userPublicKey || "");
@@ -219,7 +231,6 @@ export async function createConsentReceiptHandler(context: any) {
       400 as const,
     );
   }
-  console.log('decodedConsentRecord',decodedConsentRecord)
   // Store consent record in DB
   const consentRecordDetails = {
     id: decodedConsentRecord.consentRecord.consentId,
@@ -227,13 +238,21 @@ export async function createConsentReceiptHandler(context: any) {
     noticeId: body.notice_id,
     record: decodedConsentRecord.consentRecord,
     status: "ConsentGiven",
-    // For this value we need to fetch details from user decorator and attach the clientId as a createdBy value
-    createdBy: "",
+    // TODO: Currently we attach the user id but we need to attach the client id or org id
+    createdBy: user.id,
     created_at: new Date(),
     updated_at: new Date(),
   };
-  const storedConsentRecord = await storeConsentRecord(consentRecordDetails);
-  console.log("storedConsentRecord", storedConsentRecord);
+  const storedConsentRecords = await storeConsentRecord(
+    consentRecordDetails,
+    context,
+  );
+  if (!storedConsentRecords) {
+    return context.json(
+      { error: "Consent record already exists." },
+      409 as const,
+    );
+  }
   const consentReceiptData = {
     receiptId: `CR-${Date.now()}`,
     version: "1.0",
@@ -293,9 +312,7 @@ export async function createConsentReceiptHandler(context: any) {
     .insert(schema.consentReceipts)
     .values({
       ...body,
-      status:"ConsentGiven",
-      issued_at: new Date(body.issued_at),
-      delivered_at: new Date(body.delivered_at),
+      status: "ConsentGiven",
     })
     .returning();
   console.log("Inserted consent receipt into database:", insertedRow);
