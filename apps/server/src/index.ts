@@ -44,26 +44,9 @@ app.openAPIRegistry.registerComponent("securitySchemes", "bearerAuth", {
 app.get("/docs", swaggerUI({ url: "/openapi.json" }));
 app.get("/docs/", swaggerUI({ url: "/openapi.json" }));
 
-const BASE_PORT = Number(process.env.PORT) || 3000;
-const MAX_PORT = BASE_PORT + 10;
+export default {
+	port: Number(process.env.PORT) || 3000,
+	fetch: app.fetch,
+};
 
-let port = BASE_PORT;
-while (port <= MAX_PORT) {
-	try {
-		const server = Bun.serve({
-			port,
-			fetch: app.fetch,
-		});
-		console.log(`Server started on http://localhost:${server.port}`);
-		break;
-	} catch (err: unknown) {
-		if (err instanceof Error && "code" in err && err.code === "EADDRINUSE") {
-			console.log(`Port ${port} is busy, trying ${port + 1}...`);
-			port++;
-		} else {
-			throw err;
-		}
-	}
-}
 
-export default app;
