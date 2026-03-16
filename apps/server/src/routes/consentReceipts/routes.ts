@@ -21,22 +21,6 @@ const createConsentReceiptSchema = z.object({
     example:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
   }),
-  issued_at: z
-    .string()
-    .datetime(
-      "Invalid issued_at format. Must be a valid ISO 8601 datetime string",
-    )
-    .openapi({
-      example: "2023-12-31T23:59:59Z",
-    }),
-  delivered_at: z
-    .string()
-    .datetime(
-      "Invalid delivered_at format. Must be a valid ISO 8601 datetime string",
-    )
-    .openapi({
-      example: "2023-12-31T23:59:59Z",
-    }),
   userSignature: z.object({
     protected: z.string().openapi({
       example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",

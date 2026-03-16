@@ -5,36 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1771401949788,
-      "tag": "0000_consent-notice-table-added",
+      "when": 1773643809082,
+      "tag": "0000_intial_migration",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1771586716213,
-      "tag": "0001_consent-receipt-table-added",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1772702975209,
-      "tag": "0002_consent-id-datatype-change",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1773210655360,
-      "tag": "0003_added_notice_code_in_consent_notice",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1773322078802,
-      "tag": "0004_added_consent_record_table",
+      "when": 1773646155539,
+      "tag": "0001_added_new_column_in_consent_record",
       "breakpoints": true
     }
   ]

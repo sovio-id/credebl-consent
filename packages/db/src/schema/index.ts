@@ -18,8 +18,9 @@ export const consentNotices = auth.table("consent_notices", {
   updated_at: timestamp("updated_at").notNull().defaultNow(),
   organization_id: uuid("organization_id").notNull(),
   processing_data: text("processing_data").notNull(),
-  data_processors: text("data_processors").notNull(),
-  user_data: text("user_data").notNull(),
+  data_processors: text("data_processors").array().notNull(),
+  user_data: text("user_data").array().notNull(),
+  rights_of_the_data_principal: text("rights_of_the_data_principal").notNull()
 });
 
 export const consentReceipts = auth.table("consent_receipts", {
@@ -42,6 +43,7 @@ export const consentRecords = auth.table("consent_records", {
   noticeId: text("noticeId").notNull(),
   record: jsonb("record").notNull(),
   status: text("status").notNull(),
+  createdBy: uuid("createdBy").notNull(),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at").notNull().defaultNow(),
 });

@@ -1,6 +1,6 @@
 {
-  "id": "d41ebbcf-a281-4044-b04a-444f4c7ef470",
-  "prevId": "61100014-245d-42af-8378-7d69d5c7de6c",
+  "id": "fa5ea1dd-0651-42ca-918b-d6b7d3879176",
+  "prevId": "15f8fe29-d8cd-43b1-8912-874f33c89cc7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14,6 +14,12 @@
           "primaryKey": true,
           "notNull": true,
           "default": "gen_random_uuid()"
+        },
+        "notice_code": {
+          "name": "notice_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "title": {
           "name": "title",
@@ -85,12 +91,18 @@
         },
         "data_processors": {
           "name": "data_processors",
-          "type": "text",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": true
         },
         "user_data": {
           "name": "user_data",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rights_of_the_data_principal": {
+          "name": "rights_of_the_data_principal",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -131,7 +143,7 @@
         },
         "consent_id": {
           "name": "consent_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -166,6 +178,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {},
@@ -189,6 +207,77 @@
       "uniqueConstraints": {
         "consent_receipts_id_unique": {
           "name": "consent_receipts_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "consent_management.consent_records": {
+      "name": "consent_records",
+      "schema": "consent_management",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "noticeId": {
+          "name": "noticeId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "record": {
+          "name": "record",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "createdBy": {
+          "name": "createdBy",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "consent_records_id_unique": {
+          "name": "consent_records_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id"

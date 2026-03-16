@@ -68,8 +68,6 @@ async function verifyJws(jws: any, jwk: JsonWebKey): Promise<boolean> {
   const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, [
     "verify",
   ]);
-  console.log("key", key);
-
   return crypto.subtle.verify(algorithm, key, signature, data);
 }
 
@@ -229,6 +227,8 @@ export async function createConsentReceiptHandler(context: any) {
     noticeId: body.notice_id,
     record: decodedConsentRecord.consentRecord,
     status: "ConsentGiven",
+    // For this value we need to fetch details from user decorator and attach the clientId as a createdBy value
+    createdBy: "",
     created_at: new Date(),
     updated_at: new Date(),
   };

@@ -39,13 +39,25 @@ const createConsentNoticeSchema = z.object({
     description: "Details about how the data will be processed",
     example: "AWS cloud service",
   }),
-  data_processors: z.string().min(1).max(1000).openapi({
-    description: "Information about the data processors involved",
-    example: "Airport, Immigration department.",
-  }),
-  user_data: z.string().min(1).max(1000).openapi({
-    description: "Information about the user data being collected",
-    example: "fullName, age_over_18",
+  data_processors: z
+    .array(z.string().min(1).max(1000))
+    .min(1)
+    .openapi({
+      description: "Information about the data processors involved",
+      example: ["Airport", "Immigration department"],
+    }),
+
+  user_data: z
+    .array(z.string().min(1).max(1000))
+    .min(1)
+    .openapi({
+      description: "Information about the user data being collected",
+      example: ["fullName", "age_over_18"],
+    }),
+  rights_of_the_data_principal: z.string().min(1).max(1000).openapi({
+    description:
+      "Information about the rights of the Data Principal related to consent withdrawal, data access, correction, and deletion.",
+    example: "Right to withdraw consent at any time",
   }),
 });
 

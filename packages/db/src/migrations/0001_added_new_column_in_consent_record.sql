@@ -1,0 +1,1 @@
+ALTER TABLE "consent_management"."consent_records" ADD COLUMN "createdBy" uuid NOT NULL;
