@@ -19,5 +19,5 @@ COPY --from=builder /app/apps/server/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/apps/server/package.json ./package.json
 
-EXPOSE 3000
+EXPOSE 3002
 CMD ["bun", "run", "dist/index.mjs"]
