@@ -37,7 +37,7 @@ export const consentReceipts = auth.table("consent_receipts", {
 
 export const consentRecords = auth.table("consent_records", {
   id: text("id").primaryKey().unique().notNull(),
-  transactionId: text("transaction_id").notNull(),
+  transactionId: text("transaction_id").unique().notNull(),
   noticeId: text("noticeId").notNull(),
   record: jsonb("record").notNull(),
   status: text("status").notNull(),

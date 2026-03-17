@@ -1,0 +1,1 @@
+ALTER TABLE "consent_management"."consent_records" ADD CONSTRAINT "consent_records_transaction_id_unique" UNIQUE("transaction_id");
