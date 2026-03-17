@@ -232,6 +232,7 @@ export async function createConsentReceiptHandler(context: any) {
     );
   }
   // Store consent record in DB
+  // Validate the transaction Id
   const consentRecordDetails = {
     id: decodedConsentRecord.consentRecord.consentId,
     transactionId,
@@ -245,7 +246,6 @@ export async function createConsentReceiptHandler(context: any) {
   };
   const storedConsentRecords = await storeConsentRecord(
     consentRecordDetails,
-    context,
   );
   if (!storedConsentRecords) {
     return context.json(
