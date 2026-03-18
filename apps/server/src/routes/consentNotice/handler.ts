@@ -67,19 +67,19 @@ export async function createConsentNoticeHandler(context: any) {
 
 // Handler function for retrieving a consent notice by ID
 export async function getConsentNoticeHandler(context: any) {
-  const { noticeId } = context.req.valid("param");
-  console.log("noticeId", noticeId);
+  const { noticeAttribute } = context.req.valid("param");
+  console.log("noticeAttribute", noticeAttribute);
   const { transactionId } = context.req.valid("query");
   const { organization_id, created_at, updated_at, ...noticeColumns } =
     getTableColumns(schema.consentNotices);
-  const isUUID = z.string().uuid().safeParse(noticeId).success;
+  const isUUID = z.string().uuid().safeParse(noticeAttribute).success;
   const [notice] = await db
     .select(noticeColumns)
     .from(schema.consentNotices)
     .where(
       isUUID
-        ? eq(schema.consentNotices.id, noticeId)
-        : eq(schema.consentNotices.notice_code, noticeId),
+        ? eq(schema.consentNotices.id, noticeAttribute)
+        : eq(schema.consentNotices.notice_code, noticeAttribute),
     )
     .orderBy(desc(schema.consentNotices.version))
     .limit(1);
@@ -88,17 +88,15 @@ export async function getConsentNoticeHandler(context: any) {
   }
   if (transactionId) {
     const result = {
-      consent_notice: notice,
-      consent_submit_endpoint: `${process.env.APP_URL}/api/consent/${transactionId}`,
-      consent_reject_endpoint: `${process.env.APP_URL}/api/consent/reject/${transactionId}`,
+      consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${transactionId}`},
+      consent_submit_endpoint: `${process.env.APP_URL}/api/consent?noticeId=${notice.id}`,
     };
     return context.json(result, 200 as const);
   }
   const txnId = crypto.randomUUID();
   const result = {
-    consent_notice: notice,
-    consent_submit_endpoint: `${process.env.APP_URL}/api/consent/${txnId}`,
-    consent_reject_endpoint: `${process.env.APP_URL}/api/consent/reject/${txnId}`,
+    consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${txnId}`},
+    consent_submit_endpoint: `${process.env.APP_URL}/api/consent${notice.id}`,
   };
   return context.json(result, 200 as const);
 }

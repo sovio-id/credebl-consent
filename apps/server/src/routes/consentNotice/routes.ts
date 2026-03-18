@@ -137,7 +137,7 @@ export const createConsentNoticeRoute = createRoute({
 
 export const getConsentNoticeRoute = createRoute({
   method: "get",
-  path: "/{noticeId}",
+  path: "/{noticeAttribute}",
   security: [
     {
       bearerAuth: [],
@@ -148,12 +148,12 @@ export const getConsentNoticeRoute = createRoute({
   description: "Retrieves a specific consent notice by its ID or notice code.",
   request: {
     params: z.object({
-      noticeId: z
+      noticeAttribute: z
         .string()
-        .uuid("Invalid noticeId format. Must be a valid UUID")
+        .uuid("Invalid noticeAttribute format. Must be a valid UUID")
         .or(z.string().regex(/^CN-[A-Z0-9]{6}$/))
         .openapi({
-          param: { name: "noticeId", in: "path" },
+          param: { name: "noticeAttribute", in: "path" },
           example: "550e8400-e29b-41d4-a716-446655440000",
         }),
     }),
