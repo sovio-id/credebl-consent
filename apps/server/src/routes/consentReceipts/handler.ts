@@ -232,14 +232,14 @@ export async function createConsentReceiptHandler(context: any) {
   }
   // Store consent record in DB
   // Validate the transaction Id
+  const isClientCredentials = !!user.rawPayload?.client_id && !user.rawPayload?.resource_access;
   const consentRecordDetails = {
     id: decodedConsentRecord.consentRecord.consentId,
     transactionId: body.transactionId,
     noticeId: consentNoticeId,
     record: decodedConsentRecord.consentRecord,
     status: body.consentStatus,
-    // TODO: Currently we attach the user id but we need to attach the client id or org id
-    createdBy: user.id,
+    createdBy: isClientCredentials ? user.rawPayload.client_id : user.id,
     created_at: new Date(),
     updated_at: new Date(),
   };

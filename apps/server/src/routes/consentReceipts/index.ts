@@ -2,12 +2,24 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { createConsentReceiptRoute, deleteConsentReceiptRoute, getAllConsentReceiptsRoute, getConsentReceiptRoute } from "./routes";
 import { requireAdminAccess } from "@/auth";
 import { createConsentReceiptHandler, deleteConsentReceiptHandler, getAllConsentReceiptsHandler, getConsentReceiptHandler } from "./handler";
+import { HTTPException } from "hono/http-exception";
 
 const app = new OpenAPIHono();
 
+async function requireAdminOrClientCredentials(c: any, next: any) {
+    const user = c.get("user");
+    if (!user) {
+        throw new HTTPException(401, { message: "Authentication required" });
+    }
+    const isClientCredentials = !!user.rawPayload?.client_id && !user.rawPayload?.resource_access;
+    if (isClientCredentials) {
+        return next();
+    }
+    return requireAdminAccess(c, next);
+}
 
 app.use(createConsentReceiptRoute.getRoutingPath(), async (c, next) => {
-    if (c.req.method === "POST") return requireAdminAccess(c, next);
+    if (c.req.method === "POST") return requireAdminOrClientCredentials(c, next);
     await next();
 });
 app.openapi(createConsentReceiptRoute,createConsentReceiptHandler);

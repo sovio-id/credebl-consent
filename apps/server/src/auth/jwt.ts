@@ -2,6 +2,7 @@ import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
 import * as jose from "jose";
 import type { AuthUser, CredeblRole, JwtPayload } from "./types";
+import { resolveConfigByIssuer, isEnvironmentAllowed } from "./keycloak-config";
 
 const jwksCache = new Map<string, jose.JWTVerifyGetKey>();
 
@@ -105,28 +106,29 @@ export const jwtAuth = createMiddleware(async (c, next) => {
     }
 
     const token = parts[1]!;
-    const keycloakUrl = process.env.KEYCLOAK_URL;
-    const keycloakRealm = process.env.KEYCLOAK_REALM;
-
-    if (!keycloakUrl || !keycloakRealm) {
-      throw new HTTPException(500, {
-        message: "Server configuration error: Keycloak settings not configured",
-      });
-    }
-
-    const expectedIssuer = `${keycloakUrl}/realms/${keycloakRealm}`;
     try {
       const unverified = jose.decodeJwt(token) as JwtPayload;
-      if (unverified.iss !== expectedIssuer) {
-        throw new HTTPException(401, {
-          message: `Invalid token issuer. Expected: ${expectedIssuer}`,
-        });
+      const tokenIssuer = unverified.iss;
+
+      if (!tokenIssuer) {
+        throw new HTTPException(401, { message: "Token is missing issuer (iss) claim" });
       }
 
-      const jwks = getJwksKeySet(expectedIssuer);
+      const keycloakConfig = resolveConfigByIssuer(tokenIssuer);
+      if (!keycloakConfig) {
+        console.warn(`[JWT] Unrecognized issuer: "${tokenIssuer}"`);
+        throw new HTTPException(401, { message: "Unauthorized" });
+      }
+
+      if (!isEnvironmentAllowed(keycloakConfig.environment)) {
+        console.warn(`[JWT] Disallowed environment: ${keycloakConfig.environment}`);
+        throw new HTTPException(403, { message: "Unauthorized" });
+      }
+
+      const jwks = getJwksKeySet(keycloakConfig.issuer);
 
       const { payload } = await jose.jwtVerify(token, jwks, {
-        issuer: expectedIssuer,
+        issuer: keycloakConfig.issuer,
         algorithms: ["RS256"],
       });
 

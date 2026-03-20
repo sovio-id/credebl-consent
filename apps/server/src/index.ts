@@ -2,9 +2,16 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { HTTPException } from "hono/http-exception";
+import { runMigrations } from "@consent-management-service/db";
 import { jwtAuth } from "./auth";
+import { logConfiguredIssuers } from "./auth/keycloak-config";
 import consentNoticeRoutes from "./routes/consentNotice";
 import consentReceiptRoutes from "./routes/consentReceipts";
+
+await runMigrations();
+logConfiguredIssuers();
+
 const app = new OpenAPIHono();
 
 app.use(logger());
@@ -43,6 +50,18 @@ app.openAPIRegistry.registerComponent("securitySchemes", "bearerAuth", {
 // Swagger UI
 app.get("/docs", swaggerUI({ url: "/openapi.json" }));
 app.get("/docs/", swaggerUI({ url: "/openapi.json" }));
+
+app.onError((err, c) => {
+  console.error(err);
+  if (err instanceof HTTPException) {
+    return c.json({ error: err.message }, err.status);
+  }
+  const message =
+    err.cause instanceof Error
+      ? err.cause.message
+      : err.message || "Internal server error";
+  return c.json({ error: message }, 500);
+});
 
 export default {
 	port: Number(process.env.PORT) || 3000,

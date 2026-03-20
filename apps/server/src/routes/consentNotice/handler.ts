@@ -20,6 +20,16 @@ async function createConsentNotice(context: any, noticeCode: string) {
 // Handler function for creating a consent notice
 export async function createConsentNoticeHandler(context: any) {
   console.log("Received request to create consent notice");
+  const { orgId } = context.req.valid("param");
+  const user = context.get("user");
+
+  if (!user?.clientRoles || !(orgId in user.clientRoles)) {
+    return context.json(
+      { error: "Access denied. You do not have access to this organization." },
+      403 as const,
+    );
+  }
+
   //   const { noticeCode } = context.req.valid("param");
   const { noticeCode } = context.req.valid("query");
   const body = context.req.valid("json");
@@ -72,7 +82,7 @@ export async function getConsentNoticeHandler(context: any) {
   const { transactionId } = context.req.valid("query");
   const { organization_id, created_at, updated_at, ...noticeColumns } =
     getTableColumns(schema.consentNotices);
-  const isUUID = z.string().uuid().safeParse(noticeAttribute).success;
+  const isUUID = z.uuid().safeParse(noticeAttribute).success;
   const [notice] = await db
     .select(noticeColumns)
     .from(schema.consentNotices)
@@ -123,6 +133,15 @@ export async function getConsentNoticeHandler(context: any) {
 // Handler function for retrieving all consent notices for an organization
 export async function getAllConsentNoticesHandler(context: any) {
   const { orgId } = context.req.valid("param");
+  const user = context.get("user");
+
+  if (!user?.clientRoles || !(orgId in user.clientRoles)) {
+    return context.json(
+      { error: "Access denied. You do not have access to this organization." },
+      403 as const,
+    );
+  }
+
   const { pageNumber, pageSize, search } = context.req.valid("query");
   const page = pageNumber || 1;
   const perPageSize = pageSize || 10;

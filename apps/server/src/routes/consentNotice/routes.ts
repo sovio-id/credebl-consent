@@ -116,6 +116,14 @@ export const createConsentNoticeRoute = createRoute({
         },
       },
     },
+    403: {
+      description: "Forbidden - You do not have access to this organization",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
     404: {
       description: "Not found - Resource not found",
       content: {
