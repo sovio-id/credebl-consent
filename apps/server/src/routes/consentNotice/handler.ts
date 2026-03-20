@@ -3,7 +3,7 @@ import { eq, getTableColumns, and, desc, count, or, ilike } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import z from "zod";
 
-const nanoid = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 6);
+const nanoid = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 8);
 
 async function createConsentNotice(context: any, noticeCode: string) {
   const consentNoticeCode = noticeCode ? noticeCode : `CN-${nanoid()}`;

@@ -166,7 +166,6 @@ async function generateReceiptHash(receipt: any): Promise<string> {
 }
 
 async function signReceiptHash(receiptHash: string): Promise<JwsSignature> {
-  console.log("CONTROLLER_PRIVATE_KEY", process.env.CONTROLLER_PRIVATE_KEY);
   if (!process.env.CONTROLLER_PRIVATE_KEY) {
     throw new Error("Private key not available for signing");
   }
@@ -209,7 +208,7 @@ async function storeConsentRecord(
 export async function createConsentReceiptHandler(context: any) {
   const body = context.req.valid("json");
   const user = context.get("user");
-  const { transactionId } = context.req.valid("query");
+  const { consentNoticeId } = context.req.valid("query");
   const decodedConsentRecord: any = jwt.decode(body.jws_payload);
   console.log("user:::", JSON.stringify(user));
 
@@ -235,18 +234,16 @@ export async function createConsentReceiptHandler(context: any) {
   // Validate the transaction Id
   const consentRecordDetails = {
     id: decodedConsentRecord.consentRecord.consentId,
-    transactionId,
-    noticeId: body.notice_id,
+    transactionId: body.transactionId,
+    noticeId: consentNoticeId,
     record: decodedConsentRecord.consentRecord,
-    status: "ConsentGiven",
+    status: body.consentStatus,
     // TODO: Currently we attach the user id but we need to attach the client id or org id
     createdBy: user.id,
     created_at: new Date(),
     updated_at: new Date(),
   };
-  const storedConsentRecords = await storeConsentRecord(
-    consentRecordDetails,
-  );
+  const storedConsentRecords = await storeConsentRecord(consentRecordDetails);
   if (!storedConsentRecords) {
     return context.json(
       { error: "Consent record already exists." },
@@ -280,6 +277,7 @@ export async function createConsentReceiptHandler(context: any) {
   console.log("=".repeat(60));
   const controllerSignature = await signReceiptHash(generatedHash);
   console.log("controllerSignature:::", controllerSignature);
+  const mergedControllerSign = `${controllerSignature.payload}.${controllerSignature.protected}.${controllerSignature.signature}`;
   console.log("=".repeat(60));
 
   // generate signature of generated hash
@@ -299,7 +297,7 @@ export async function createConsentReceiptHandler(context: any) {
   // step-3: Generate the bundle with the hash and other details and store in db.
   const finalBundle = {
     walletSignature: body.userSignature,
-    controllerSignature,
+    controllerSignature: mergedControllerSign,
     consentRecord: decodedConsentRecord.consentRecord,
     consentReceipt: consentReceiptData,
     integrity: {
@@ -312,7 +310,8 @@ export async function createConsentReceiptHandler(context: any) {
     .insert(schema.consentReceipts)
     .values({
       ...body,
-      status: "ConsentGiven",
+      notice_id: consentNoticeId,
+      status: body.consentStatus,
     })
     .returning();
   console.log("Inserted consent receipt into database:", insertedRow);

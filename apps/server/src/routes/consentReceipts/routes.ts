@@ -5,18 +5,19 @@ import {
   fetchConsentReceiptResponseSchema,
 } from "./schema";
 
+const ConsentStatusEnum = z
+  .enum(["consent given", "consent withdrawn", "consent reject"])
+  .openapi({ example: "consent given", description: "This status represent the user accept the consent or not" });
 const createConsentReceiptSchema = z.object({
-  notice_id: z
+  transactionId: z
     .string()
-    .uuid("Invalid noticeId format. Must be a valid UUID")
+    .uuid("Invalid transactionId format. Must be a valid UUID")
     .openapi({
       example: "550e8400-e29b-41d4-a716-446655440000",
     }),
-  consent_id: z
-    .string()
-    .openapi({
-      example: "550e8400-e29b-41d4-a716-446655440000",
-    }),
+  consent_id: z.string().openapi({
+    example: "urn:uuid:8f3a2b60-2c4b-4f3b-9a1a-781d8e4a1111",
+  }),
   jws_payload: z.string().openapi({
     example:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
@@ -38,6 +39,7 @@ const createConsentReceiptSchema = z.object({
   userPublicKey: z.string().openapi({
     example: "Base64-encoded user public key",
   }),
+  consentStatus: ConsentStatusEnum,
 });
 
 export const createConsentReceiptRoute = createRoute({
@@ -62,7 +64,9 @@ export const createConsentReceiptRoute = createRoute({
       required: true,
     },
     query: z.object({
-      transactionId: z.string().nonempty("Please provide the transaction id"),
+      consentNoticeId: z
+        .string()
+        .nonempty("Please provide the consent notice id"),
     }),
   },
   responses: {
