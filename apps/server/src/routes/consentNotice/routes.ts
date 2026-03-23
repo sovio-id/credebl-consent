@@ -212,7 +212,7 @@ export const getConsentNoticeRoute = createRoute({
       noticeAttribute: z
         .string()
         .uuid("Invalid noticeAttribute format. Must be a valid UUID")
-        .or(z.string().regex(/^CN-[A-Z0-9]{6}$/))
+        .or(z.string().regex(/^CN-[A-Z0-9]{8}$/))
         .openapi({
           param: { name: "noticeAttribute", in: "path" },
           example: "550e8400-e29b-41d4-a716-446655440000",
