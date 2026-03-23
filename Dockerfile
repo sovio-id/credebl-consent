@@ -16,6 +16,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY --from=builder /app/apps/server/dist ./dist
+COPY --from=builder /app/packages/db/src/migrations ./dist/migrations
 
 EXPOSE 3002
 CMD ["bun", "run", "dist/index.mjs"]
