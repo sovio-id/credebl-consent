@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1773643809082,
-      "tag": "0000_intial_migration",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1773646155539,
-      "tag": "0001_added_new_column_in_consent_record",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1773657787557,
-      "tag": "0002_removed_unused_field_from_consent_receipt",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1773729399069,
-      "tag": "0003_made_transactionid_unique",
+      "when": 1774266117530,
+      "tag": "0000_initial_schema",
       "breakpoints": true
     }
   ]

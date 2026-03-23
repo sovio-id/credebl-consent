@@ -1,5 +1,5 @@
 {
-  "id": "15f8fe29-d8cd-43b1-8912-874f33c89cc7",
+  "id": "29aa2d3c-b9c7-42f5-abe9-e7d55017e1dc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -91,7 +91,7 @@
         },
         "data_processors": {
           "name": "data_processors",
-          "type": "text[]",
+          "type": "jsonb[]",
           "primaryKey": false,
           "notNull": true
         },
@@ -106,6 +106,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "processing_rules": {
+          "name": "processing_rules",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {},
@@ -150,18 +157,6 @@
         "jws_payload": {
           "name": "jws_payload",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "issued_at": {
-          "name": "issued_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "delivered_at": {
-          "name": "delivered_at",
-          "type": "timestamp",
           "primaryKey": false,
           "notNull": true
         },
@@ -251,6 +246,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "createdBy": {
+          "name": "createdBy",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -275,6 +276,13 @@
           "nullsNotDistinct": false,
           "columns": [
             "id"
+          ]
+        },
+        "consent_records_transaction_id_unique": {
+          "name": "consent_records_transaction_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "transaction_id"
           ]
         }
       },

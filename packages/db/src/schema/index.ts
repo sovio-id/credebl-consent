@@ -18,9 +18,10 @@ export const consentNotices = auth.table("consent_notices", {
   updated_at: timestamp("updated_at").notNull().defaultNow(),
   organization_id: uuid("organization_id").notNull(),
   processing_data: text("processing_data").notNull(),
-  data_processors: text("data_processors").array().notNull(),
+  data_processors: jsonb("data_processors").array().notNull(),
   user_data: text("user_data").array().notNull(),
-  rights_of_the_data_principal: text("rights_of_the_data_principal").notNull()
+  rights_of_the_data_principal: text("rights_of_the_data_principal").notNull(),
+  processing_rules: jsonb("processing_rules").notNull().default({})
 });
 
 export const consentReceipts = auth.table("consent_receipts", {

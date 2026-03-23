@@ -40,11 +40,23 @@ const createConsentNoticeSchema = z.object({
     example: "AWS cloud service",
   }),
   data_processors: z
-    .array(z.string().min(1).max(1000))
+    .array(
+      z.object({
+        organizationName: z.string().min(1),
+        role: z.string().min(1),
+        withdrawalEndpoint: z.url(),
+      }),
+    )
     .min(1)
     .openapi({
       description: "Information about the data processors involved",
-      example: ["Airport", "Immigration department"],
+      example: [
+        {
+          organizationName: "BLR Airport",
+          role: "dpv:DataProcessor",
+          withdrawalEndpoint: "https://blr-airport.in/api/consent/withdraw",
+        },
+      ],
     }),
 
   user_data: z
@@ -59,6 +71,47 @@ const createConsentNoticeSchema = z.object({
       "Information about the rights of the Data Principal related to consent withdrawal, data access, correction, and deletion.",
     example: "Right to withdraw consent at any time",
   }),
+  processing_rules: z
+    .object({
+      allowed: z.array(
+        z.object({
+          operation: z.string().min(1),
+          description: z.string().min(1),
+        }),
+      ),
+      prohibited: z.array(
+        z.object({
+          operation: z.string().min(1),
+          description: z.string().min(1),
+        }),
+      ),
+    })
+    .openapi({
+      description: "Allowed and prohibited data processing operations",
+      example: {
+        allowed: [
+          {
+            operation: "dpv:Collect",
+            description: "We will collect your facial biometric data",
+          },
+          {
+            operation: "dpv:Verify",
+            description: "We will use your data for identity verification",
+          },
+        ],
+        prohibited: [
+          {
+            operation: "dpv:Sell",
+            description: "We will NOT sell your personal data",
+          },
+          {
+            operation: "dpv:Share",
+            description:
+              "We will NOT share your data with third parties for marketing",
+          },
+        ],
+      },
+    }),
 });
 
 export const createConsentNoticeRoute = createRoute({

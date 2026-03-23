@@ -7,7 +7,9 @@
     "check-types": "tsc -b",
     "compile": "bun build --compile --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "dev": "bun run --hot src/index.ts",
-    "start": "bun run dist/index.mjs"
+    "start": "bun run dist/index.mjs",
+    "db:push": "bun run --cwd ../../packages/db db:push",
+    "db:generate": "bun run --cwd ../../packages/db db:generate"
   },
   "dependencies": {
     "@consent-management-service/db": "workspace:*",
