@@ -25,7 +25,7 @@ const createConsentNoticeSchema = z.object({
   }),
   duration: z.string().min(1).max(100).openapi({
     description: "The duration for which the consent is valid",
-    example: "1 year",
+    example: "PT24H",
   }),
   policy_url: z.string().url().openapi({
     description: "The URL of the policy document",

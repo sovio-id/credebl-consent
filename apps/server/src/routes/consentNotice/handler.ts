@@ -69,7 +69,8 @@ export async function createConsentNoticeHandler(context: any) {
   return context.json(
     {
       noticeId: String(noticeDetails.id),
-      noticeURL: `${process.env.APP_URL}/api/consent-notice/${noticeDetails.id}`,
+      noticeByCodeURL: `${process.env.APP_URL}/api/consent-notice/${noticeDetails.notice_code}`,
+      noticeByIdURL: `${process.env.APP_URL}/api/consent-notice/${noticeDetails.id}`,
     },
     201,
   );
@@ -99,14 +100,14 @@ export async function getConsentNoticeHandler(context: any) {
   if (transactionId) {
     const result = {
       consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${transactionId}`},
-      consent_submit_endpoint: `${process.env.APP_URL}/api/consent?noticeId=${notice.id}`,
+      consent_submission_endpoint: `${process.env.APP_URL}/api/consent?consentNoticeId=${notice.id}`,
     };
     return context.json(result, 200 as const);
   }
   const txnId = crypto.randomUUID();
   const result = {
     consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${txnId}`},
-    consent_submit_endpoint: `${process.env.APP_URL}/api/consent${notice.id}`,
+    consent_submission_endpoint: `${process.env.APP_URL}/api/consent?consentNoticeId=${notice.id}`,
   };
   return context.json(result, 200 as const);
 }
