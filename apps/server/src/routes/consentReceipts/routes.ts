@@ -7,7 +7,29 @@ import {
 
 const ConsentStatusEnum = z
   .enum(["consent given", "consent withdrawn", "consent reject"])
-  .openapi({ example: "consent given", description: "This status represent the user accept the consent or not" });
+  .openapi({
+    example: "consent given",
+    description: "This status represent the user accept the consent or not",
+  });
+
+const verifyConsentReceipt = z.object({
+  integrity: z.object({
+    method: z.string().openapi({
+      example: "HMAC-SHA256",
+      description:
+        "It should be same as the method used in generateHMAC function.",
+    }),
+    keyId: z.string().openapi({
+      example: "local-hmac-2026-q1",
+      description: "Pass this value included in your object as it is",
+    }),
+    value: z.string().openapi({
+      example:
+        "c11287c95646e0bc003495890adcb59828ff646de8cce2ed0543774046652c0a",
+      description: "Hash of the receipt",
+    }),
+  }),
+});
 const createConsentReceiptSchema = z.object({
   transactionId: z
     .string()
@@ -215,6 +237,71 @@ export const deleteConsentReceiptRoute = createRoute({
     },
     404: {
       description: "Not found - Consent receipt not found",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    500: {
+      description: "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+export const verifyConsentReceiptRoute = createRoute({
+  method: "post",
+  path: "/verify",
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
+  tags: ["Consent Receipts"],
+  summary: "verify a consent receipt",
+  description: "Verify provided consent receipt.",
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: verifyConsentReceipt,
+        },
+      },
+      description: "Verify consent receipt request body",
+      required: true,
+    },
+    query: z.object({
+      consentNoticeId: z
+        .string()
+        .nonempty("Please provide the consent notice id"),
+    }),
+  },
+  responses: {
+    201: {
+      description: "Consent receipt created successfully",
+      content: {
+        "application/json": {
+          schema: createConsentReceiptResponseSchema,
+        },
+      },
+    },
+    400: {
+      description:
+        "Bad request - Invalid appIdentifierId or request parameters",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    404: {
+      description:
+        "Not found - Consent notice not found or related resource not found",
       content: {
         "application/json": {
           schema: ErrorSchema,

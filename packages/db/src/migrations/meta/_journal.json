@@ -8,6 +8,13 @@
       "when": 1774266117530,
       "tag": "0000_initial_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1774494109825,
+      "tag": "0001_data_controller_column_added_in_notice",
+      "breakpoints": true
     }
   ]
 }

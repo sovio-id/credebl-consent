@@ -8,7 +8,6 @@ const nanoid = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 8);
 async function createConsentNotice(context: any, noticeCode: string) {
   const consentNoticeCode = noticeCode ? noticeCode : `CN-${nanoid()}`;
   const { orgId } = context.req.valid("param");
-  console.log("consentNoticeCode", consentNoticeCode);
   const body = context.req.valid("json");
   const [insertedRow] = await db
     .insert(schema.consentNotices)
@@ -38,7 +37,6 @@ export async function createConsentNoticeHandler(context: any) {
   // if not then create new record with latest version
   // Question: if user provide use noticeId then should we generate record with that UUID or not?
   if (noticeCode) {
-    console.log("---inside if");
     const notices = await db
       .select()
       .from(schema.consentNotices)
@@ -48,7 +46,6 @@ export async function createConsentNoticeHandler(context: any) {
           eq(schema.consentNotices.version, body.version),
         ),
       );
-    console.log("fetchNoticeByNoticeCode", notices);
     if (notices.length) {
       return context.json(
         { error: "Consent notice exists with same version" },
@@ -100,14 +97,14 @@ export async function getConsentNoticeHandler(context: any) {
   if (transactionId) {
     const result = {
       consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${transactionId}`},
-      consent_submission_endpoint: `${process.env.APP_URL}/api/consent?consentNoticeId=${notice.id}`,
+      consent_submission_endpoint: `${process.env.APP_URL}/api//consent-receipt?consentNoticeId=${notice.id}`,
     };
     return context.json(result, 200 as const);
   }
   const txnId = crypto.randomUUID();
   const result = {
     consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${txnId}`},
-    consent_submission_endpoint: `${process.env.APP_URL}/api/consent?consentNoticeId=${notice.id}`,
+    consent_submission_endpoint: `${process.env.APP_URL}/api//consent-receipt?consentNoticeId=${notice.id}`,
   };
   return context.json(result, 200 as const);
 }

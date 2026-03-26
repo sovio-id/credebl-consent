@@ -39,6 +39,20 @@ const createConsentNoticeSchema = z.object({
     description: "Details about how the data will be processed",
     example: "AWS cloud service",
   }),
+  data_controller: z
+    .object({
+      organizationName: z.string().min(1),
+      role: z.string().min(1),
+      jurisdiction: z.string().min(1),
+    })
+    .openapi({
+      description: "Information about data controller",
+      example: {
+        organizationName: "Digi Yatra Foundation",
+        role: "dpv:DataController",
+        jurisdiction: "IN",
+      },
+    }),
   data_processors: z
     .array(
       z.object({

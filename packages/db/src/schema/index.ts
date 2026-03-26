@@ -18,6 +18,7 @@ export const consentNotices = auth.table("consent_notices", {
   updated_at: timestamp("updated_at").notNull().defaultNow(),
   organization_id: uuid("organization_id").notNull(),
   processing_data: text("processing_data").notNull(),
+  data_controller: jsonb("data_controller").notNull(),
   data_processors: jsonb("data_processors").array().notNull(),
   user_data: text("user_data").array().notNull(),
   rights_of_the_data_principal: text("rights_of_the_data_principal").notNull(),

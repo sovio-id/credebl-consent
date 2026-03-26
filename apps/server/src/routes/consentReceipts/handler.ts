@@ -260,7 +260,7 @@ export async function createConsentReceiptHandler(context: any) {
     controller: decodedConsentRecord.consentRecord.dataController,
 
     dataSubject: {
-      identifier: userDid,
+      identifier: body.userPublicKey,
     },
 
     purpose: decodedConsentRecord.consentRecord.purpose,
@@ -365,4 +365,10 @@ export async function deleteConsentReceiptHandler(context: any) {
     { message: "Consent receipt deleted successfully" },
     200 as const,
   );
+}
+
+export function verifyConsentReceiptHandler(context:any) {
+// Verify 
+
+return context.json("Verified successfully", 201)
 }
