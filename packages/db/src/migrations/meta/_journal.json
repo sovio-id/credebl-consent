@@ -15,6 +15,13 @@
       "when": 1774494109825,
       "tag": "0001_data_controller_column_added_in_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774525317485,
+      "tag": "0002_update_column_name_in_consent_receipt",
+      "breakpoints": true
     }
   ]
 }

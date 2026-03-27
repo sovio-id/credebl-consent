@@ -47,6 +47,21 @@ function toBase64Url(bytes: Uint8Array): string {
     .replace(/\//g, "_")
     .replace(/=/g, "");
 }
+function parseCompactJws(jwsString: string) {
+  const parts = jwsString.split(".");
+
+  if (parts.length !== 3) {
+    throw new Error("Invalid JWS format");
+  }
+
+  const [protectedHeader, payload, signature] = parts;
+
+  return {
+    protected: protectedHeader,
+    payload,
+    signature,
+  };
+}
 async function verifyJws(jws: any, jwk: JsonWebKey): Promise<boolean> {
   const header = JSON.parse(Buffer.from(jws.protected, "base64url").toString());
   const signingInput = `${jws.protected}.${jws.payload}`;
@@ -73,7 +88,7 @@ async function verifyJws(jws: any, jwk: JsonWebKey): Promise<boolean> {
 
 async function verifySignature(
   did: string,
-  userSignature: any,
+  consentRecordJWT: any,
 ): Promise<boolean> {
   const resolver = new Resolver({
     ...getKeyResolver(),
@@ -100,7 +115,8 @@ async function verifySignature(
       };
     }
   }
-  const verificationResult = await verifyJws(userSignature, result);
+  const jwsObject = parseCompactJws(consentRecordJWT);
+  const verificationResult = await verifyJws(jwsObject, result);
   console.log("user signature verification result", verificationResult);
   console.log("─".repeat(60));
   return verificationResult;
@@ -165,12 +181,13 @@ async function generateReceiptHash(receipt: any): Promise<string> {
     .digest("hex");
 }
 
-async function signReceiptHash(receiptHash: string): Promise<JwsSignature> {
+async function signReceipt(
+  receiptDetails: unknown | Record<string, unknown>,
+): Promise<JwsSignature> {
   if (!process.env.CONTROLLER_PRIVATE_KEY) {
     throw new Error("Private key not available for signing");
   }
-
-  const payload = { receiptHash, timestamp: Date.now() };
+  const payload = { receipt: receiptDetails, timestamp: Date.now() };
 
   return await signJws(
     payload as unknown as Record<string, unknown>,
@@ -209,20 +226,19 @@ export async function createConsentReceiptHandler(context: any) {
   const body = context.req.valid("json");
   const user = context.get("user");
   const { consentNoticeId } = context.req.valid("query");
-  const decodedConsentRecord: any = jwt.decode(body.jws_payload);
-  console.log("user:::", JSON.stringify(user));
-
+  const decodedConsentRecord: any = jwt.decode(body.consentRecordJWT);
+  const userDID = decodedConsentRecord.consentRecord.dataPrincipal.id;
   // step-2: create hmac hash with received user did and generate the hash do sign using master secrete.
-  const userDid: Uint8Array = Buffer.from(body.userPublicKey || "");
-  if (!userDid) {
+  const didBuffer: Uint8Array = Buffer.from(userDID || "");
+  if (!didBuffer) {
     return context.json(
       { error: "Invalid JWS payload: missing user DID" },
       400 as const,
     );
   }
   const verificationResult = await verifySignature(
-    body.userPublicKey,
-    body.userSignature,
+    userDID,
+    body.consentRecordJWT,
   );
   if (!verificationResult) {
     return context.json(
@@ -232,7 +248,8 @@ export async function createConsentReceiptHandler(context: any) {
   }
   // Store consent record in DB
   // Validate the transaction Id
-  const isClientCredentials = !!user.rawPayload?.client_id && !user.rawPayload?.resource_access;
+  const isClientCredentials =
+    !!user.rawPayload?.client_id && !user.rawPayload?.resource_access;
   const consentRecordDetails = {
     id: decodedConsentRecord.consentRecord.consentId,
     transactionId: body.transactionId,
@@ -243,6 +260,7 @@ export async function createConsentReceiptHandler(context: any) {
     created_at: new Date(),
     updated_at: new Date(),
   };
+
   const storedConsentRecords = await storeConsentRecord(consentRecordDetails);
   if (!storedConsentRecords) {
     return context.json(
@@ -250,6 +268,18 @@ export async function createConsentReceiptHandler(context: any) {
       409 as const,
     );
   }
+  // generate signature of generated hash
+
+  const HMAC_KEYS = JSON.parse(process.env.HMAC_KEYS!);
+  const ACTIVE_KEY_ID = process.env.HMAC_ACTIVE_KEY_ID!;
+  const secret = HMAC_KEYS[ACTIVE_KEY_ID];
+  const receiptCanonical = canonicalize(decodedConsentRecord);
+  const hmacValue = await generateHMAC(
+    didBuffer.toString("utf-8"),
+    receiptCanonical!,
+    secret,
+  );
+
   const consentReceiptData = {
     receiptId: `CR-${Date.now()}`,
     version: "1.0",
@@ -260,7 +290,7 @@ export async function createConsentReceiptHandler(context: any) {
     controller: decodedConsentRecord.consentRecord.dataController,
 
     dataSubject: {
-      identifier: body.userPublicKey,
+      identifier: userDID,
     },
 
     purpose: decodedConsentRecord.consentRecord.purpose,
@@ -268,43 +298,30 @@ export async function createConsentReceiptHandler(context: any) {
     personalData: decodedConsentRecord.consentRecord.personalData,
 
     validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-  };
-
-  console.log("Constructed consent receipt data:", consentReceiptData);
-  // generate receipt hash
-  const generatedHash = await generateReceiptHash(consentReceiptData);
-  console.log("generatedHash", generatedHash);
-  console.log("=".repeat(60));
-  const controllerSignature = await signReceiptHash(generatedHash);
-  console.log("controllerSignature:::", controllerSignature);
-  const mergedControllerSign = `${controllerSignature.payload}.${controllerSignature.protected}.${controllerSignature.signature}`;
-  console.log("=".repeat(60));
-
-  // generate signature of generated hash
-
-  const HMAC_KEYS = JSON.parse(process.env.HMAC_KEYS!);
-  const ACTIVE_KEY_ID = process.env.HMAC_ACTIVE_KEY_ID!;
-  const secret = HMAC_KEYS[ACTIVE_KEY_ID];
-  const receiptCanonical = canonicalize(consentReceiptData);
-  const hmacValue = await generateHMAC(
-    userDid.toString("utf-8"),
-    receiptCanonical!,
-    secret,
-  );
-
-  console.log("Generated signature for consent receipt:", hmacValue);
-
-  // step-3: Generate the bundle with the hash and other details and store in db.
-  const finalBundle = {
-    walletSignature: body.userSignature,
-    controllerSignature: mergedControllerSign,
-    consentRecord: decodedConsentRecord.consentRecord,
-    consentReceipt: consentReceiptData,
     integrity: {
       method: "HMAC-SHA256", // It should be same as the method used in generateHMAC function
       keyId: ACTIVE_KEY_ID,
       value: hmacValue,
     },
+  };
+
+  console.log("Constructed consent receipt data:", consentReceiptData);
+  // generate receipt hash
+  // const generatedHash = await generateReceiptHash(consentReceiptData);
+  // console.log("generatedHash", generatedHash);
+  console.log("=".repeat(60));
+  const controllerSignature = await signReceipt(consentReceiptData);
+  console.log("controller Signature generated:::");
+  const mergedControllerSign = `${controllerSignature.protected}.${controllerSignature.payload}.${controllerSignature.signature}`;
+  console.log("=".repeat(60));
+
+  // step-3: Generate the bundle with the hash and other details and store in db.
+  const finalBundle = {
+    // walletSignature: body.consentRecordJWT,
+    controllerSignature: mergedControllerSign,
+    // consentRecord: decodedConsentRecord.consentRecord,
+    consentReceipt: consentReceiptData,
+    
   };
   const [insertedRow] = await db
     .insert(schema.consentReceipts)
@@ -367,8 +384,8 @@ export async function deleteConsentReceiptHandler(context: any) {
   );
 }
 
-export function verifyConsentReceiptHandler(context:any) {
-// Verify 
+export function verifyConsentReceiptHandler(context: any) {
+  // Verify
 
-return context.json("Verified successfully", 201)
+  return context.json("Verified successfully", 201);
 }

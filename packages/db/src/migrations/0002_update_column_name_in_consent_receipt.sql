@@ -1,0 +1,1 @@
+ALTER TABLE "consent_management"."consent_receipts" RENAME COLUMN "jws_payload" TO "consentRecordJWT";

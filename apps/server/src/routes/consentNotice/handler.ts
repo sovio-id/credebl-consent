@@ -4,6 +4,13 @@ import { customAlphabet } from "nanoid";
 import z from "zod";
 
 const nanoid = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 8);
+type DataProcessor = {
+  role: string;
+  organizationName: string;
+  authenticationConfig: any;
+  consentWithdrawalURL: string;
+  consentAcquisitionURL: string;
+};
 
 async function createConsentNotice(context: any, noticeCode: string) {
   const consentNoticeCode = noticeCode ? noticeCode : `CN-${nanoid()}`;
@@ -14,6 +21,50 @@ async function createConsentNotice(context: any, noticeCode: string) {
     .values({ ...body, organization_id: orgId, notice_code: consentNoticeCode })
     .returning();
   return insertedRow;
+}
+
+async function storeConfig(configDetails: { type: string; config: any }) {
+  console.log(
+    "For storing in AWS secrete manager",
+    JSON.stringify(configDetails),
+  );
+  // TODO: add logic to insert values in AWS secrete manager
+  const uuidForSecrete = crypto.randomUUID();
+  return uuidForSecrete;
+}
+
+async function processAuthentication(authenticationConfig: {
+  type: string;
+  config: any;
+}) {
+  console.log("authenticationConfig", authenticationConfig);
+  const { type, config } = authenticationConfig;
+  switch (type) {
+    case "oauth2": {
+      const { clientSecret } = config;
+      if (!clientSecret) {
+        throw new Error("clientSecret is required for oauth2");
+      }
+
+      const secretRef = await storeConfig(authenticationConfig);
+
+      return { type, keyRef: secretRef };
+    }
+
+    case "apiKey": {
+      const { apiKey } = config;
+
+      if (!apiKey) {
+        throw new Error("apiKey is required");
+      }
+
+      const secretRef = await storeConfig(authenticationConfig);
+
+      return { type, keyRef: secretRef };
+    }
+    default:
+      throw new Error(`Unsupported authentication type: ${type}`);
+  }
 }
 
 // Handler function for creating a consent notice
@@ -29,9 +80,27 @@ export async function createConsentNoticeHandler(context: any) {
     );
   }
 
-  //   const { noticeCode } = context.req.valid("param");
   const { noticeCode } = context.req.valid("query");
   const body = context.req.valid("json");
+  // Step-1 Add a switch case to handle storing authentication details in AWS Secrets Manager.
+  console.log(
+    "body.data_processors.authenticationConfig",
+    body.data_processors,
+  );
+  const updatedProcessors = await Promise.all(
+    body.data_processors.map(async (dataProcessor: any) => {
+      const processedAuth = await processAuthentication(
+        dataProcessor.authenticationConfig,
+      );
+
+      return {
+        ...dataProcessor,
+        authenticationConfig: processedAuth,
+      };
+    }),
+  );
+  body.data_processors = updatedProcessors;
+  // step-2 Add secretRef in DB instead of direct secret value
   let noticeDetails: any = {};
   // check user pass notice code then check record exists with same version or not if record is created then throw error
   // if not then create new record with latest version
@@ -96,17 +165,50 @@ export async function getConsentNoticeHandler(context: any) {
   }
   if (transactionId) {
     const result = {
-      consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${transactionId}`},
-      consent_submission_endpoint: `${process.env.APP_URL}/api//consent-receipt?consentNoticeId=${notice.id}`,
+      consent_notice: {
+        ...notice,
+        consentNoticeUrl: `${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${transactionId}`,
+      },
+      consentAcquisitionURL: `${process.env.APP_URL}/api/consent-receipt?consentNoticeId=${notice.id}`,
+      withdrawal_method: `${process.env.APP_URL}/api/consent-withdraw?transactionId=${transactionId}`,
     };
-    return context.json(result, 200 as const);
+    const cleanedResponse = {
+      ...result,
+      consent_notice: {
+        ...result.consent_notice,
+        data_processors: (
+          result.consent_notice.data_processors as DataProcessor[]
+        ).map(
+          ({
+            authenticationConfig,
+            consentWithdrawalURL,
+            consentAcquisitionURL,
+            ...rest
+          }) => rest,
+        ),
+      },
+    };
+    return context.json(cleanedResponse, 200 as const);
   }
   const txnId = crypto.randomUUID();
   const result = {
-    consent_notice: {...notice, consentNoticeUrl:`${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${txnId}`},
-    consent_submission_endpoint: `${process.env.APP_URL}/api//consent-receipt?consentNoticeId=${notice.id}`,
+    consent_notice: {
+      ...notice,
+      consentNoticeUrl: `${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${txnId}`,
+    },
+    consentAcquisitionURL: `${process.env.APP_URL}/api/consent-receipt?consentNoticeId=${notice.id}`,
+    withdrawal_method: `${process.env.APP_URL}/api/consent-withdraw?transactionId=${txnId}`,
   };
-  return context.json(result, 200 as const);
+  const cleanedResponse = {
+    ...result,
+    consent_notice: {
+      ...result.consent_notice,
+      data_processors: (
+        result.consent_notice.data_processors as DataProcessor[]
+      ).map(({ authenticationConfig, consentAcquisitionURL, ...rest }) => rest),
+    },
+  };
+  return context.json(cleanedResponse, 200 as const);
 }
 
 // Handler function for retrieving a consent notice by ID

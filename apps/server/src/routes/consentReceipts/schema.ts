@@ -14,7 +14,7 @@ export const fetchConsentReceiptResponseSchema = z.object({
     id: z.string(),
     notice_id: z.string(),
     consent_id: z.string(),
-    jws_payload: z.string(),
+    consentRecordJWT: z.string(),
     created_at: z.string().datetime(),
     updated_at: z.string().datetime(),
   })

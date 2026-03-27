@@ -31,7 +31,7 @@ export const consentReceipts = auth.table("consent_receipts", {
     .notNull()
     .references(() => consentNotices.id, { onDelete: "cascade" }),
   consent_id: text("consent_id").notNull(),
-  jws_payload: text("jws_payload").notNull(),
+  consentRecordJWT: text("consentRecordJWT").notNull(),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at").notNull().defaultNow(),
   status: text("status").notNull(),

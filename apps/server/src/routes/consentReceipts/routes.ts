@@ -13,22 +13,21 @@ const ConsentStatusEnum = z
   });
 
 const verifyConsentReceipt = z.object({
-  integrity: z.object({
-    method: z.string().openapi({
-      example: "HMAC-SHA256",
+  controllerSignature: z.string().openapi({
+      example: "eyJyZWNlaXB0SGFzaCI6Ijg2YTIxYjgzMGE1Y2Y2ZTBiNzU3ODZiNDQ3NDQ5ZGNlM2I2ZTBiMTAzMDVkM2Q1ZjI4NWYwMGY5NjMyZjViODIiLCJ0aW1lc3RhbXAiOjE3NzQ1ODk5NDc2MDl9.eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsInNpZ25lZEJ5IjoiRGlnaVlhdHJhQ01TIiwic2lnbmF0dXJlLXR5cGUiOiJyZWNlaXB0LWhhc2gifQ.R8rtZsMTvB3L4HkXuQ9UBXlDf8VaY9gBK7LdYZ-u8YO5qerSJV27jiywkdM7w68jZpsIaQVWXZmSnqQ55CKGtQ",
       description:
-        "It should be same as the method used in generateHMAC function.",
+        "It should br a controller signature which includes the receipt hash.",
     }),
-    keyId: z.string().openapi({
-      example: "local-hmac-2026-q1",
-      description: "Pass this value included in your object as it is",
+    controllerPublicKey: z.string().openapi({
+      example: "",
+      description:
+        "It should controller signature you get this in consent receipt creation time.",
     }),
-    value: z.string().openapi({
-      example:
-        "c11287c95646e0bc003495890adcb59828ff646de8cce2ed0543774046652c0a",
-      description: "Hash of the receipt",
+    algorithm: z.string().openapi({
+      example: "",
+      description:
+        "Algorithm that used for verification.",
     }),
-  }),
 });
 const createConsentReceiptSchema = z.object({
   transactionId: z
@@ -40,27 +39,27 @@ const createConsentReceiptSchema = z.object({
   consent_id: z.string().openapi({
     example: "urn:uuid:8f3a2b60-2c4b-4f3b-9a1a-781d8e4a1111",
   }),
-  jws_payload: z.string().openapi({
+  consentRecordJWT: z.string().openapi({
     example:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
   }),
-  userSignature: z.object({
-    protected: z.string().openapi({
-      example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
-      description: "Base64URL-encoded protected header",
-    }),
-    payload: z.string().openapi({
-      example: "eyJ1c2VySWQiOiIxMjM0NSJ9",
-      description: "Base64URL-encoded payload",
-    }),
-    signature: z.string().openapi({
-      example: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
-      description: "Base64URL-encoded signature",
-    }),
-  }),
-  userPublicKey: z.string().openapi({
-    example: "Base64-encoded user public key",
-  }),
+  // consentRecordHash: z.string().openapi({
+  //   example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+  // }),
+  // userSignature: z.object({
+  //   protected: z.string().openapi({
+  //     example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+  //     description: "Base64URL-encoded protected header",
+  //   }),
+  //   payload: z.string().openapi({
+  //     example: "eyJ1c2VySWQiOiIxMjM0NSJ9",
+  //     description: "Base64URL-encoded payload",
+  //   }),
+  //   signature: z.string().openapi({
+  //     example: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+  //     description: "Base64URL-encoded signature",
+  //   }),
+  // }),
   consentStatus: ConsentStatusEnum,
 });
 

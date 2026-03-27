@@ -5,6 +5,26 @@ import {
   getConsentNoticeResponseSchema,
 } from "./schema";
 
+const nonEmptyString = z.string().min(1, "Required field");
+const oauth2Schema = z.object({
+  type: z.literal("oauth2"),
+  config: z.object({
+    tokenUrl: z.string().url("Invalid token URL"),
+    clientId: nonEmptyString,
+    clientSecret: nonEmptyString,
+  }),
+});
+
+const apiKeySchema = z.object({
+  type: z.literal("apiKey"),
+  config: z.object({
+    in: z.enum(["header", "query"]),
+    name: nonEmptyString,
+    apiKey: nonEmptyString
+  })
+});
+
+
 const createConsentNoticeSchema = z.object({
   title: z.string().min(1).max(255).openapi({
     description: "The title of the consent notice",
@@ -58,7 +78,9 @@ const createConsentNoticeSchema = z.object({
       z.object({
         organizationName: z.string().min(1),
         role: z.string().min(1),
-        withdrawalEndpoint: z.url(),
+        withdrawal_method: z.url(),
+        consentAcquisitionURL: z.url(),
+        authenticationConfig: z.discriminatedUnion("type", [oauth2Schema, apiKeySchema]),
       }),
     )
     .min(1)
@@ -68,7 +90,17 @@ const createConsentNoticeSchema = z.object({
         {
           organizationName: "BLR Airport",
           role: "dpv:DataProcessor",
-          withdrawalEndpoint: "https://blr-airport.in/api/consent/withdraw",
+          withdrawal_method: "https://blr-airport.in/api/consent/withdraw",
+          consentAcquisitionURL:
+            "https://blr-airport.in/api/consent/acquisition",
+          authenticationConfig: {
+            type: "oauth2",
+            config: {
+              tokenUrl: "https://example.com/oauth/token",
+              clientId: "organization-client-id",
+              clientSecret: "organization-client-secret",
+            },
+          },
         },
       ],
     }),
@@ -152,7 +184,7 @@ export const createConsentNoticeRoute = createRoute({
     query: z.object({
       noticeCode: z
         .string()
-        .regex(/^CN-[A-Z0-9]{6}$/)
+        .regex(/^CN-[A-Z0-9]{8}$/)
         .optional(),
     }),
     body: {
