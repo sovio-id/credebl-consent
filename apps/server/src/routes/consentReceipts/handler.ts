@@ -31,8 +31,19 @@ interface ConsentRecord {
   noticeId: string;
   record: unknown;
 }
+export type ConsentStatusEvent = {
+  entity_id: string;
+  event_time: string; // ISO string
+  event_type: string;
+  event_state: ConsentRecordStatus;
+  validity_duration: string; // ISO 8601 duration (e.g., PT24H)
+};
 export type KeyAlgorithm = "ES256" | "EdDSA" | "RS256";
-
+enum ConsentRecordStatus {
+  CONSENT_GIVEN = "consent given",
+  CONSENT_REJECT = "consent reject",
+  CONSENT_WITHDRAW = "consent withdraw",
+}
 async function generateHMAC(userDid: string, payload: string, secret: string) {
   const userSecret = createHmac("sha256", secret).update(userDid).digest();
   const signature = createHmac("sha256", userSecret)
@@ -260,14 +271,36 @@ async function handleDataProcessorAcquisitionRequests(
       }
       if (item.authenticationConfig && item.authenticationConfig === "none") {
         console.log("in if");
-        return await callConsentEndpoint(
-          item.consentAcquisitionURL,
-          payload,
-        );
+        return await callConsentEndpoint(item.consentAcquisitionURL, payload);
       }
     }),
   );
   return results;
+}
+
+async function handleDataProcessorConsentWithdrawRequests(
+  dataProcessorDetails: any,
+  payload: { consentReceiptJWS: any },
+) {
+  console.log("inside the handle data processor");
+  const results = await Promise.all(
+    dataProcessorDetails.map(async (item: any) => {
+      if (item.authenticationConfig && item.authenticationConfig !== "none") {
+        // Implement flow to call the API with authentication
+      }
+      if (item.authenticationConfig && item.authenticationConfig === "none") {
+        console.log("in if");
+        return await callConsentEndpoint(item.withdrawal_method, payload);
+      }
+    }),
+  );
+  return results;
+}
+
+async function fetchConsentRecordById(consentRecordId: string) {
+  return await db.query.consentRecords.findFirst({
+    where: eq(schema.consentRecords.id, consentRecordId),
+  });
 }
 
 export async function createConsentReceiptHandler(context: any) {
@@ -341,6 +374,7 @@ export async function createConsentReceiptHandler(context: any) {
     purpose: decodedConsentRecord.consentRecord.purpose,
 
     personalData: decodedConsentRecord.consentRecord.personalData,
+    event: decodedConsentRecord.consentRecord.event,
     validUntil: new Date(Date.now() + hours * 60 * 60 * 1000).toISOString(),
     integrity: {
       method: "HMAC-SHA256", // It should be same as the method used in generateHMAC function
@@ -397,6 +431,7 @@ export async function createConsentReceiptHandler(context: any) {
       .insert(schema.consentReceipts)
       .values({
         ...body,
+        consent_id: decodedConsentRecord.consentRecord.consentId,
         notice_id: consentNoticeId,
         status: body.consentStatus,
       })
@@ -455,11 +490,177 @@ export async function deleteConsentReceiptHandler(context: any) {
   );
 }
 
-export async function withdrawConsentHandler(context:any){
+export async function withdrawConsentHandler(context: any) {
+  // Input : transaction id, signed consent record with event consent withdraw
   // fetch consent record details from table
   // Need to check the status of the consent is not reject if reject throw error
-  // 
-  return context.json("consent withdraw successfully", 201)
+  // Also check if status is already present the latest status is withdraw
+  const body = context.req.valid("json");
+  const { transactionId } = context.req.valid("query");
+  console.log("body:::", body);
+  console.log("transactionId", transactionId);
+  const decodedConsentRecord: any = jwt.decode(body.consentRecordJWT);
+  const userDID = decodedConsentRecord.consentRecord.dataPrincipal.id;
+  const didBuffer: Uint8Array = Buffer.from(userDID || "");
+  if (!didBuffer) {
+    return context.json(
+      { error: "Invalid JWS payload: missing user DID" },
+      400 as const,
+    );
+  }
+
+  const verificationResult = await verifySignature(
+    userDID,
+    body.consentRecordJWT,
+  );
+  if (!verificationResult) {
+    return context.json(
+      { error: "Failed in user signature verification" },
+      400 as const,
+    );
+  }
+  console.log("=".repeat(60));
+  console.log("user verification done");
+  console.log("=".repeat(60));
+
+  const consentRecordDetails = await fetchConsentRecordById(
+    decodedConsentRecord.consentRecord.consentId,
+  );
+  if (!consentRecordDetails) {
+    return context.json(
+      { error: "Requested consent record details not found" },
+      404 as const,
+    );
+  }
+  const recordEvents: ConsentStatusEvent[] | undefined = (
+    consentRecordDetails.record as { event?: ConsentStatusEvent[] }
+  )?.event;
+  const hasRejectedOrWithdrawn = recordEvents?.some(
+    (item) =>
+      item.event_state === ConsentRecordStatus.CONSENT_REJECT ||
+      item.event_state === ConsentRecordStatus.CONSENT_WITHDRAW,
+  );
+  console.log("hasRejectedOrWithdrawn", hasRejectedOrWithdrawn);
+  if (hasRejectedOrWithdrawn) {
+    return context.json(
+      { error: "Requested consent record is already rejected or withdrawn" },
+      400 as const,
+    );
+  }
+  // Todo:Add validation for checking provided record has consent given and consent withdraw both
+
+  const HMAC_KEYS = JSON.parse(process.env.HMAC_KEYS!);
+  const ACTIVE_KEY_ID = process.env.HMAC_ACTIVE_KEY_ID!;
+  const secret = HMAC_KEYS[ACTIVE_KEY_ID];
+  const receiptCanonical = canonicalize(decodedConsentRecord);
+  const hmacValue = await generateHMAC(
+    didBuffer.toString("utf-8"),
+    receiptCanonical!,
+    secret,
+  );
+  console.log("=".repeat(60));
+  console.log("HMAC creation done");
+  console.log("=".repeat(60));
+  console.log("hmacValue", hmacValue);
+
+  const hours = Number(process.env.VALID_UNTIL_HOURS);
+  const consentReceiptData = {
+    receiptId: `CR-${Date.now()}`,
+    version: "1.0",
+    issuedAt: new Date().toISOString(),
+
+    consentRecordId: decodedConsentRecord.consentRecord.consentId,
+
+    controller: decodedConsentRecord.consentRecord.dataController,
+
+    dataSubject: {
+      identifier: userDID,
+    },
+
+    purpose: decodedConsentRecord.consentRecord.purpose,
+
+    personalData: decodedConsentRecord.consentRecord.personalData,
+    event: decodedConsentRecord.consentRecord.event,
+    validUntil: new Date(Date.now() + hours * 60 * 60 * 1000).toISOString(),
+    integrity: {
+      method: "HMAC-SHA256", // It should be same as the method used in generateHMAC function
+      keyId: ACTIVE_KEY_ID,
+      value: hmacValue,
+    },
+  };
+  const consentReceiptJWS = await signReceipt(
+    consentReceiptData,
+    decodedConsentRecord.consentRecord.dataController,
+  );
+  console.log("controller Signature generated:::");
+  const mergedControllerSign = `${consentReceiptJWS.protected}.${consentReceiptJWS.payload}.${consentReceiptJWS.signature}`;
+  console.log("=".repeat(60));
+  // Call data processor withdraw endpoints
+  const consentNoticeDetails = await db.query.consentNotices.findFirst({
+    where: eq(schema.consentNotices.id, consentRecordDetails.noticeId),
+  });
+  if (!consentNoticeDetails) {
+    return context.json({ error: "consent notice not found" }, 404 as const);
+  }
+  const dataProcessorResult = await handleDataProcessorConsentWithdrawRequests(
+    consentNoticeDetails?.data_processors,
+    {
+      consentReceiptJWS: consentReceiptJWS,
+    },
+  );
+  console.log("=".repeat(60));
+  console.log('Data processor call done')
+  console.log("=".repeat(60));
+  if (dataProcessorResult) {
+
+  // Update the DB with latest status and event
+  const [updatedConsentRecord] = await db
+    .update(schema.consentRecords)
+    .set({
+      record: decodedConsentRecord.consentRecord,
+      status: ConsentRecordStatus.CONSENT_WITHDRAW,
+      updated_at: new Date(),
+    })
+    .where(
+      eq(
+        schema.consentRecords.id,
+        decodedConsentRecord.consentRecord.consentId,
+      ),
+    )
+    .returning();
+  if (!updatedConsentRecord) {
+    return context.json(
+      { error: "Failed to update the consent receipt" },
+      400 as const,
+    );
+  }
+
+  const [updatedConsentReceipt] = await db
+    .update(schema.consentReceipts)
+    .set({
+      consentRecordJWT: body.consentRecordJWT,
+      status: ConsentRecordStatus.CONSENT_WITHDRAW,
+      updated_at: new Date(),
+    })
+    .where(
+      eq(
+        schema.consentReceipts.consent_id,
+        decodedConsentRecord.consentRecord.consentId,
+      ),
+    )
+    .returning();
+  if (!updatedConsentReceipt) {
+    return context.json(
+      { error: "Failed to update the consent receipt" },
+      400 as const,
+    );
+  }
+  console.log("=".repeat(60));
+  console.log('Database updated')
+  console.log("=".repeat(60));
+  return context.json({consentReceiptJWS: mergedControllerSign}, 201);
+}
+return context.json({ error: "Internal server error" }, 500 as const);
 }
 
 export function verifyConsentReceiptHandler(context: any) {

@@ -42,11 +42,11 @@ app.use(deleteConsentReceiptRoute.getRoutingPath(), async (c, next) => {
 });
 app.openapi(deleteConsentReceiptRoute, deleteConsentReceiptHandler);
 
-// app.use(withdrawConsentReceiptRoute.getRoutingPath(), async (c, next) => {
-//     if (c.req.method === "POST") return requireAdminOrClientCredentials(c, next);
-//     await next();
-// })
-// app.openapi(withdrawConsentReceiptRoute, withdrawConsentHandler)
+app.use(withdrawConsentReceiptRoute.getRoutingPath(), async (c, next) => {
+    if (c.req.method === "POST") return requireAdminOrClientCredentials(c, next);
+    await next();
+})
+app.openapi(withdrawConsentReceiptRoute, withdrawConsentHandler)
 
 // app.use(verifyConsentReceiptRoute.getRoutingPath(), async (c, next) => {
 //     if (c.req.method === "POST") return requireAdminAccess(c, next);
