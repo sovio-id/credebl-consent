@@ -8,13 +8,14 @@ import { jwtAuth } from "./auth";
 import { logConfiguredIssuers } from "./auth/keycloak-config";
 import consentNoticeRoutes from "./routes/consentNotice";
 import consentReceiptRoutes from "./routes/consentReceipts";
+import { except } from "hono/combine";
 
 await runMigrations();
 logConfiguredIssuers();
 
 const app = new OpenAPIHono();
 
-app.use(logger());
+app.use(except(["/", "/docs", "/docs/", "/openapi.json"], logger()));
 app.use(
   "/*",
   cors({
