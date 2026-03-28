@@ -68,7 +68,7 @@ const createConsentNoticeSchema = z.object({
     .openapi({
       description: "Information about data controller",
       example: {
-        organizationName: "Digi Yatra Foundation",
+        organizationName: "Health Foundation",
         role: "dpv:DataController",
         jurisdiction: "IN",
       },
@@ -80,7 +80,7 @@ const createConsentNoticeSchema = z.object({
         role: z.string().min(1),
         withdrawal_method: z.url(),
         consentAcquisitionURL: z.url(),
-        authenticationConfig: z.discriminatedUnion("type", [oauth2Schema, apiKeySchema]),
+        authenticationConfig: z.discriminatedUnion("type", [oauth2Schema, apiKeySchema]).optional().nullable(),
       }),
     )
     .min(1)

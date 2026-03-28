@@ -1,7 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { createConsentReceiptRoute, deleteConsentReceiptRoute, getAllConsentReceiptsRoute, getConsentReceiptRoute, verifyConsentReceiptRoute } from "./routes";
+import { createConsentReceiptRoute, deleteConsentReceiptRoute, getAllConsentReceiptsRoute, getConsentReceiptRoute, verifyConsentReceiptRoute, withdrawConsentReceiptRoute } from "./routes";
 import { requireAdminAccess } from "@/auth";
-import { createConsentReceiptHandler, deleteConsentReceiptHandler, getAllConsentReceiptsHandler, getConsentReceiptHandler, verifyConsentReceiptHandler } from "./handler";
+import { createConsentReceiptHandler, deleteConsentReceiptHandler, getAllConsentReceiptsHandler, getConsentReceiptHandler, verifyConsentReceiptHandler, withdrawConsentHandler } from "./handler";
 import { HTTPException } from "hono/http-exception";
 
 const app = new OpenAPIHono();
@@ -42,10 +42,16 @@ app.use(deleteConsentReceiptRoute.getRoutingPath(), async (c, next) => {
 });
 app.openapi(deleteConsentReceiptRoute, deleteConsentReceiptHandler);
 
-app.use(verifyConsentReceiptRoute.getRoutingPath(), async (c, next) => {
-    if (c.req.method === "POST") return requireAdminAccess(c, next);
-    await next();
-});
-app.openapi(verifyConsentReceiptRoute, verifyConsentReceiptHandler)
+// app.use(withdrawConsentReceiptRoute.getRoutingPath(), async (c, next) => {
+//     if (c.req.method === "POST") return requireAdminOrClientCredentials(c, next);
+//     await next();
+// })
+// app.openapi(withdrawConsentReceiptRoute, withdrawConsentHandler)
+
+// app.use(verifyConsentReceiptRoute.getRoutingPath(), async (c, next) => {
+//     if (c.req.method === "POST") return requireAdminAccess(c, next);
+//     await next();
+// });
+// app.openapi(verifyConsentReceiptRoute, verifyConsentReceiptHandler)
 
 export default app;

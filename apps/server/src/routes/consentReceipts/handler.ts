@@ -154,6 +154,7 @@ export async function signJws(
     .sign(key);
 
   // Split JWS
+  //Todo: Remove this split and return direct jws value
   const [protectedHeader, payloadPart, signature] = jws.split(".");
 
   return {
@@ -183,6 +184,7 @@ async function generateReceiptHash(receipt: any): Promise<string> {
 
 async function signReceipt(
   receiptDetails: unknown | Record<string, unknown>,
+  controllerDetails: Record<string, unknown>,
 ): Promise<JwsSignature> {
   if (!process.env.CONTROLLER_PRIVATE_KEY) {
     throw new Error("Private key not available for signing");
@@ -194,7 +196,7 @@ async function signReceipt(
     process.env.CONTROLLER_PRIVATE_KEY, // TODO: Currently we fetch from env later on we need to fetch dynamic value.
     "ES256", // TODO: We need to check how we can fetch this algorithm
     {
-      signedBy: "DigiYatraCMS",
+      signedBy: controllerDetails.organizationName,
       "signature-type": "receipt-hash",
     },
   );
@@ -221,6 +223,52 @@ async function storeConsentRecord(
     throw error;
   }
 }
+async function callConsentEndpoint(
+  url: string,
+  payload: { consentReceiptJWS: any },
+  accessToken?: string,
+): Promise<unknown> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (accessToken) {
+    headers["Authorization"] = `Bearer ${accessToken}`;
+  }
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to call consent endpoint: ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+async function handleDataProcessorAcquisitionRequests(
+  dataProcessorDetails: any,
+  payload: { consentReceiptJWS: any },
+) {
+  console.log("inside the handle data processor");
+  const results = await Promise.all(
+    dataProcessorDetails.map(async (item: any) => {
+      if (item.authenticationConfig && item.authenticationConfig !== "none") {
+        // Implement flow to call the API with authentication
+      }
+      if (item.authenticationConfig && item.authenticationConfig === "none") {
+        console.log("in if");
+        return await callConsentEndpoint(
+          item.consentAcquisitionURL,
+          payload,
+        );
+      }
+    }),
+  );
+  return results;
+}
 
 export async function createConsentReceiptHandler(context: any) {
   const body = context.req.valid("json");
@@ -246,6 +294,9 @@ export async function createConsentReceiptHandler(context: any) {
       400 as const,
     );
   }
+  console.log("=".repeat(60));
+  console.log("user verification done");
+  console.log("=".repeat(60));
   // Store consent record in DB
   // Validate the transaction Id
   const isClientCredentials =
@@ -261,15 +312,6 @@ export async function createConsentReceiptHandler(context: any) {
     updated_at: new Date(),
   };
 
-  const storedConsentRecords = await storeConsentRecord(consentRecordDetails);
-  if (!storedConsentRecords) {
-    return context.json(
-      { error: "Consent record already exists." },
-      409 as const,
-    );
-  }
-  // generate signature of generated hash
-
   const HMAC_KEYS = JSON.parse(process.env.HMAC_KEYS!);
   const ACTIVE_KEY_ID = process.env.HMAC_ACTIVE_KEY_ID!;
   const secret = HMAC_KEYS[ACTIVE_KEY_ID];
@@ -279,7 +321,10 @@ export async function createConsentReceiptHandler(context: any) {
     receiptCanonical!,
     secret,
   );
-
+  console.log("=".repeat(60));
+  console.log("HMAC creation done");
+  console.log("=".repeat(60));
+  const hours = Number(process.env.VALID_UNTIL_HOURS);
   const consentReceiptData = {
     receiptId: `CR-${Date.now()}`,
     version: "1.0",
@@ -296,8 +341,7 @@ export async function createConsentReceiptHandler(context: any) {
     purpose: decodedConsentRecord.consentRecord.purpose,
 
     personalData: decodedConsentRecord.consentRecord.personalData,
-
-    validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    validUntil: new Date(Date.now() + hours * 60 * 60 * 1000).toISOString(),
     integrity: {
       method: "HMAC-SHA256", // It should be same as the method used in generateHMAC function
       keyId: ACTIVE_KEY_ID,
@@ -305,34 +349,61 @@ export async function createConsentReceiptHandler(context: any) {
     },
   };
 
-  console.log("Constructed consent receipt data:", consentReceiptData);
   // generate receipt hash
   // const generatedHash = await generateReceiptHash(consentReceiptData);
   // console.log("generatedHash", generatedHash);
   console.log("=".repeat(60));
-  const controllerSignature = await signReceipt(consentReceiptData);
+  const consentReceiptJWS = await signReceipt(
+    consentReceiptData,
+    decodedConsentRecord.consentRecord.dataController,
+  );
   console.log("controller Signature generated:::");
-  const mergedControllerSign = `${controllerSignature.protected}.${controllerSignature.payload}.${controllerSignature.signature}`;
+  const mergedControllerSign = `${consentReceiptJWS.protected}.${consentReceiptJWS.payload}.${consentReceiptJWS.signature}`;
   console.log("=".repeat(60));
 
   // step-3: Generate the bundle with the hash and other details and store in db.
   const finalBundle = {
     // walletSignature: body.consentRecordJWT,
-    controllerSignature: mergedControllerSign,
+    consentReceiptJWS: mergedControllerSign,
     // consentRecord: decodedConsentRecord.consentRecord,
-    consentReceipt: consentReceiptData,
-    
+    // consentReceipt: consentReceiptData,
   };
-  const [insertedRow] = await db
-    .insert(schema.consentReceipts)
-    .values({
-      ...body,
-      notice_id: consentNoticeId,
-      status: body.consentStatus,
-    })
-    .returning();
-  console.log("Inserted consent receipt into database:", insertedRow);
-  return context.json(finalBundle, 201);
+  // Call data processor endpoints to send the receipt details
+  // Fetch consent record from DB
+  const consentNoticeDetails = await db.query.consentNotices.findFirst({
+    where: eq(schema.consentNotices.id, consentNoticeId),
+  });
+  if (!consentNoticeDetails) {
+    return context.json({ error: "consent notice not found" }, 404 as const);
+  }
+  const dataProcessorResult = await handleDataProcessorAcquisitionRequests(
+    consentNoticeDetails?.data_processors,
+    {
+      consentReceiptJWS: finalBundle.consentReceiptJWS,
+    },
+  );
+  if (dataProcessorResult) {
+    console.log("=".repeat(60));
+    console.log("Storing the details in DB");
+    console.log("=".repeat(60));
+    const storedConsentRecords = await storeConsentRecord(consentRecordDetails);
+    if (!storedConsentRecords) {
+      return context.json(
+        { error: "Consent record already exists." },
+        409 as const,
+      );
+    }
+    const [insertedRow] = await db
+      .insert(schema.consentReceipts)
+      .values({
+        ...body,
+        notice_id: consentNoticeId,
+        status: body.consentStatus,
+      })
+      .returning();
+    return context.json(finalBundle, 201);
+  }
+  return context.json({ error: "Internal server error" }, 500 as const);
 }
 
 export async function getConsentReceiptHandler(context: any) {
@@ -384,8 +455,15 @@ export async function deleteConsentReceiptHandler(context: any) {
   );
 }
 
+export async function withdrawConsentHandler(context:any){
+  // fetch consent record details from table
+  // Need to check the status of the consent is not reject if reject throw error
+  // 
+  return context.json("consent withdraw successfully", 201)
+}
+
 export function verifyConsentReceiptHandler(context: any) {
   // Verify
 
-  return context.json("Verified successfully", 201);
+  return context.json("Verification implementation is work in progress", 201);
 }

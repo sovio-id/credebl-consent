@@ -2,13 +2,20 @@ import db, { schema } from "@consent-management-service/db";
 import { eq, getTableColumns, and, desc, count, or, ilike } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import z from "zod";
+import {
+  SecretsManagerClient,
+  CreateSecretCommand,
+} from "@aws-sdk/client-secrets-manager";
 
 const nanoid = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 8);
+const client = new SecretsManagerClient({
+  region: process.env.AWS_REGION || "ap-south-1",
+});
 type DataProcessor = {
   role: string;
   organizationName: string;
   authenticationConfig: any;
-  consentWithdrawalURL: string;
+  withdrawal_method: string;
   consentAcquisitionURL: string;
 };
 
@@ -30,7 +37,15 @@ async function storeConfig(configDetails: { type: string; config: any }) {
   );
   // TODO: add logic to insert values in AWS secrete manager
   const uuidForSecrete = crypto.randomUUID();
-  return uuidForSecrete;
+  const { type, config } = configDetails;
+  const secretName = `processor/${uuidForSecrete}/${type}`;
+  // const command = new CreateSecretCommand({
+  //   Name: secretName,
+  //   SecretString: JSON.stringify(config),
+  // });
+
+  // await client.send(command);
+  return secretName;
 }
 
 async function processAuthentication(authenticationConfig: {
@@ -89,13 +104,19 @@ export async function createConsentNoticeHandler(context: any) {
   );
   const updatedProcessors = await Promise.all(
     body.data_processors.map(async (dataProcessor: any) => {
-      const processedAuth = await processAuthentication(
-        dataProcessor.authenticationConfig,
-      );
+      if (dataProcessor.authenticationConfig) {
+        const processedAuth = await processAuthentication(
+          dataProcessor.authenticationConfig,
+        );
 
+        return {
+          ...dataProcessor,
+          authenticationConfig: processedAuth,
+        };
+      }
       return {
         ...dataProcessor,
-        authenticationConfig: processedAuth,
+        authenticationConfig: "none",
       };
     }),
   );
@@ -145,7 +166,6 @@ export async function createConsentNoticeHandler(context: any) {
 // Handler function for retrieving a consent notice by ID
 export async function getConsentNoticeHandler(context: any) {
   const { noticeAttribute } = context.req.valid("param");
-  console.log("noticeAttribute", noticeAttribute);
   const { transactionId } = context.req.valid("query");
   const { organization_id, created_at, updated_at, ...noticeColumns } =
     getTableColumns(schema.consentNotices);
@@ -181,7 +201,7 @@ export async function getConsentNoticeHandler(context: any) {
         ).map(
           ({
             authenticationConfig,
-            consentWithdrawalURL,
+            withdrawal_method,
             consentAcquisitionURL,
             ...rest
           }) => rest,
@@ -205,7 +225,7 @@ export async function getConsentNoticeHandler(context: any) {
       ...result.consent_notice,
       data_processors: (
         result.consent_notice.data_processors as DataProcessor[]
-      ).map(({ authenticationConfig, consentAcquisitionURL, ...rest }) => rest),
+      ).map(({ authenticationConfig, consentAcquisitionURL, withdrawal_method, ...rest }) => rest),
     },
   };
   return context.json(cleanedResponse, 200 as const);

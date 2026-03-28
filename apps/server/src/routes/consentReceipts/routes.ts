@@ -317,3 +317,68 @@ export const verifyConsentReceiptRoute = createRoute({
     },
   },
 });
+
+export const withdrawConsentReceiptRoute = createRoute({
+  method: "post",
+  path: "/withdraw",
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
+  tags: ["Consent Receipts"],
+  summary: "Withdraw a consent receipt",
+  description: "Withdraw specific consent receipt.",
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: verifyConsentReceipt,
+        },
+      },
+      description: "Withdraw consent receipt request body",
+      required: true,
+    },
+    query: z.object({
+      transactionId: z
+        .string()
+        .nonempty("Please provide the transaction id"),
+    }),
+  },
+  responses: {
+    201: {
+      description: "Consent receipt withdraw successfully",
+      content: {
+        "application/json": {
+          schema: createConsentReceiptResponseSchema,
+        },
+      },
+    },
+    400: {
+      description:
+        "Bad request - Invalid appIdentifierId or request parameters",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    404: {
+      description:
+        "Not found - Consent receipt not found or related resource not found",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+    500: {
+      description: "Internal server error",
+      content: {
+        "application/json": {
+          schema: ErrorSchema,
+        },
+      },
+    },
+  },
+});
