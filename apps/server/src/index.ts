@@ -2,8 +2,15 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-import { createConsentNoticeRoutes } from "./routes/consentNotice/handler";
+import { HTTPException } from "hono/http-exception";
+import { runMigrations } from "@consent-management-service/db";
 import { jwtAuth } from "./auth";
+import { logConfiguredIssuers } from "./auth/keycloak-config";
+import consentNoticeRoutes from "./routes/consentNotice";
+import consentReceiptRoutes from "./routes/consentReceipts";
+
+await runMigrations();
+logConfiguredIssuers();
 
 const app = new OpenAPIHono();
 
@@ -22,7 +29,8 @@ app.get("/", (c) => {
 });
 
 // app.use(customLogger());
-app.route("/api/consent-notice", createConsentNoticeRoutes);
+app.route("/api/consent-notice", consentNoticeRoutes);
+app.route("/api/consent-receipt", consentReceiptRoutes);
 app.doc("/openapi.json", {
 	openapi: "3.0.0",
 	info: {
@@ -43,26 +51,21 @@ app.openAPIRegistry.registerComponent("securitySchemes", "bearerAuth", {
 app.get("/docs", swaggerUI({ url: "/openapi.json" }));
 app.get("/docs/", swaggerUI({ url: "/openapi.json" }));
 
-const BASE_PORT = Number(process.env.PORT) || 3000;
-const MAX_PORT = BASE_PORT + 10;
+app.onError((err, c) => {
+  console.error(err);
+  if (err instanceof HTTPException) {
+    return c.json({ error: err.message }, err.status);
+  }
+  const message =
+    err.cause instanceof Error
+      ? err.cause.message
+      : err.message || "Internal server error";
+  return c.json({ error: message }, 500);
+});
 
-let port = BASE_PORT;
-while (port <= MAX_PORT) {
-	try {
-		const server = Bun.serve({
-			port,
-			fetch: app.fetch,
-		});
-		console.log(`Server started on http://localhost:${server.port}`);
-		break;
-	} catch (err: unknown) {
-		if (err instanceof Error && "code" in err && err.code === "EADDRINUSE") {
-			console.log(`Port ${port} is busy, trying ${port + 1}...`);
-			port++;
-		} else {
-			throw err;
-		}
-	}
-}
+export default {
+	port: Number(process.env.PORT) || 3000,
+	fetch: app.fetch,
+};
 
-export default app;
+

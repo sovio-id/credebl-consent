@@ -1,0 +1,1 @@
+ALTER TABLE "consent_management"."consent_notices" ADD COLUMN "data_controller" jsonb NOT NULL;

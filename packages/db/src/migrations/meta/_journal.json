@@ -5,8 +5,22 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1771401949788,
-      "tag": "0000_consent-notice-table-added",
+      "when": 1774266117530,
+      "tag": "0000_initial_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1774494109825,
+      "tag": "0001_data_controller_column_added_in_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774525317485,
+      "tag": "0002_update_column_name_in_consent_receipt",
       "breakpoints": true
     }
   ]
