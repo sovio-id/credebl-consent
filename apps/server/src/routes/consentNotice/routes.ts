@@ -43,11 +43,11 @@ const createConsentNoticeSchema = z.object({
     description: "The purposes for which the consent is being collected",
     example: "Age verification, marketing communications",
   }),
-  duration: z.string().min(1).max(100).openapi({
-    description: "The duration for which the consent is valid",
+  validity_duration: z.string().min(1).max(100).openapi({
+    description: "The validity_duration for which the consent is valid",
     example: "PT24H",
   }),
-  policy_url: z.string().url().openapi({
+  privacy_notice: z.string().url().openapi({
     description: "The URL of the policy document",
     example: "https://example.com/policy",
   }),
@@ -79,7 +79,7 @@ const createConsentNoticeSchema = z.object({
         organizationName: z.string().min(1),
         role: z.string().min(1),
         withdrawal_method: z.url(),
-        consentAcquisitionURL: z.url(),
+        acquisition_method: z.url(),
         authenticationConfig: z.discriminatedUnion("type", [oauth2Schema, apiKeySchema]).optional().nullable(),
       }),
     )
@@ -91,7 +91,7 @@ const createConsentNoticeSchema = z.object({
           organizationName: "BLR Airport",
           role: "dpv:DataProcessor",
           withdrawal_method: "https://blr-airport.in/api/consent/withdraw",
-          consentAcquisitionURL:
+          acquisition_method:
             "https://blr-airport.in/api/consent/acquisition",
           authenticationConfig: {
             type: "oauth2",
@@ -105,14 +105,14 @@ const createConsentNoticeSchema = z.object({
       ],
     }),
 
-  user_data: z
+  pii_information: z
     .array(z.string().min(1).max(1000))
     .min(1)
     .openapi({
       description: "Information about the user data being collected",
       example: ["fullName", "age_over_18"],
     }),
-  rights_of_the_data_principal: z.string().min(1).max(1000).openapi({
+  privacy_rights: z.string().min(1).max(1000).openapi({
     description:
       "Information about the rights of the Data Principal related to consent withdrawal, data access, correction, and deletion.",
     example: "Right to withdraw consent at any time",

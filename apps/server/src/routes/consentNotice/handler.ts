@@ -16,7 +16,7 @@ type DataProcessor = {
   organizationName: string;
   authenticationConfig: any;
   withdrawal_method: string;
-  consentAcquisitionURL: string;
+  acquisition_method: string;
 };
 
 async function createConsentNotice(context: any, noticeCode: string) {
@@ -189,8 +189,8 @@ export async function getConsentNoticeHandler(context: any) {
         ...notice,
         consentNoticeUrl: `${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${transactionId}`,
       },
-      consentAcquisitionURL: `${process.env.APP_URL}/api/consent-receipt?consentNoticeId=${notice.id}`,
-      withdrawal_method: `${process.env.APP_URL}/api/consent-withdraw?transactionId=${transactionId}`,
+      acquisition_method: `${process.env.APP_URL}/api/consent-receipt?consentNoticeId=${notice.id}`,
+      withdrawal_method: `${process.env.APP_URL}/api/consent-receipt/withdraw?transactionId=${transactionId}`,
     };
     const cleanedResponse = {
       ...result,
@@ -202,7 +202,7 @@ export async function getConsentNoticeHandler(context: any) {
           ({
             authenticationConfig,
             withdrawal_method,
-            consentAcquisitionURL,
+            acquisition_method,
             ...rest
           }) => rest,
         ),
@@ -216,8 +216,8 @@ export async function getConsentNoticeHandler(context: any) {
       ...notice,
       consentNoticeUrl: `${process.env.APP_URL}/api/consent-notice/${notice.id}?transactionId=${txnId}`,
     },
-    consentAcquisitionURL: `${process.env.APP_URL}/api/consent-receipt?consentNoticeId=${notice.id}`,
-    withdrawal_method: `${process.env.APP_URL}/api/consent-withdraw?transactionId=${txnId}`,
+    acquisition_method: `${process.env.APP_URL}/api/consent-receipt?consentNoticeId=${notice.id}`,
+    withdrawal_method: `${process.env.APP_URL}/api/consent-receipt/withdraw?transactionId=${txnId}`,
   };
   const cleanedResponse = {
     ...result,
@@ -225,7 +225,7 @@ export async function getConsentNoticeHandler(context: any) {
       ...result.consent_notice,
       data_processors: (
         result.consent_notice.data_processors as DataProcessor[]
-      ).map(({ authenticationConfig, consentAcquisitionURL, withdrawal_method, ...rest }) => rest),
+      ).map(({ authenticationConfig, acquisition_method, withdrawal_method, ...rest }) => rest),
     },
   };
   return context.json(cleanedResponse, 200 as const);

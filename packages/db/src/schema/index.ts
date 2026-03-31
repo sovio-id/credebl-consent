@@ -11,8 +11,8 @@ export const consentNotices = auth.table("consent_notices", {
   description: text("description").notNull(),
   language: text("language").notNull(),
   purposes: text("purposes").notNull(),
-  duration: text("duration").notNull(),
-  policy_url: text("policy_url").notNull(),
+  validity_duration: text("validity_duration").notNull(),
+  privacy_notice: text("privacy_notice").notNull(),
   version: text("version").notNull(),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at").notNull().defaultNow(),
@@ -20,8 +20,8 @@ export const consentNotices = auth.table("consent_notices", {
   processing_data: text("processing_data").notNull(),
   data_controller: jsonb("data_controller").notNull(),
   data_processors: jsonb("data_processors").array().notNull(),
-  user_data: text("user_data").array().notNull(),
-  rights_of_the_data_principal: text("rights_of_the_data_principal").notNull(),
+  pii_information: text("pii_information").array().notNull(),
+  privacy_rights: text("privacy_rights").notNull(),
   processing_rules: jsonb("processing_rules").notNull().default({})
 });
 

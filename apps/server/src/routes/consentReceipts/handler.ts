@@ -271,7 +271,7 @@ async function handleDataProcessorAcquisitionRequests(
       }
       if (item.authenticationConfig && item.authenticationConfig === "none") {
         console.log("in if");
-        return await callConsentEndpoint(item.consentAcquisitionURL, payload);
+        return await callConsentEndpoint(item.acquisition_method, payload);
       }
     }),
   );
