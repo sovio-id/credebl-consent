@@ -261,16 +261,17 @@ async function callConsentEndpoint(
 
 async function handleDataProcessorAcquisitionRequests(
   dataProcessorDetails: any,
-  payload: { consentReceiptJWS: any },
+  payload: { consentReceiptJWS: any, transactionId: string },
 ) {
-  console.log("inside the handle data processor");
+
   const results = await Promise.all(
     dataProcessorDetails.map(async (item: any) => {
+
       if (item.authenticationConfig && item.authenticationConfig !== "none") {
         // Implement flow to call the API with authentication
       }
-      if (item.authenticationConfig && item.authenticationConfig === "none") {
-        console.log("in if");
+      if (!item.authenticationConfig || (item.authenticationConfig && item.authenticationConfig === "none")) {
+        console.log(`Processing Consent AcquisitionRequests for data processor: ${item.organizationName}`);
         return await callConsentEndpoint(item.acquisition_method, payload);
       }
     }),
@@ -280,7 +281,7 @@ async function handleDataProcessorAcquisitionRequests(
 
 async function handleDataProcessorConsentWithdrawRequests(
   dataProcessorDetails: any,
-  payload: { consentReceiptJWS: any },
+  payload: { consentReceiptJWS: any, transactionId: string },
 ) {
   console.log("inside the handle data processor");
   const results = await Promise.all(
@@ -288,8 +289,8 @@ async function handleDataProcessorConsentWithdrawRequests(
       if (item.authenticationConfig && item.authenticationConfig !== "none") {
         // Implement flow to call the API with authentication
       }
-      if (item.authenticationConfig && item.authenticationConfig === "none") {
-        console.log("in if");
+      if (!item.authenticationConfig || (item.authenticationConfig && item.authenticationConfig === "none")) {
+        console.log(`Processing Consent Withdrawal Requests for data processor: ${item.organizationName}`);
         return await callConsentEndpoint(item.withdrawal_method, payload);
       }
     }),
@@ -414,8 +415,10 @@ export async function createConsentReceiptHandler(context: any) {
     consentNoticeDetails?.data_processors,
     {
       consentReceiptJWS: finalBundle.consentReceiptJWS,
+      transactionId: body.transactionId,
     },
   );
+
   if (dataProcessorResult) {
     console.log("=".repeat(60));
     console.log("Storing the details in DB");
@@ -606,6 +609,7 @@ export async function withdrawConsentHandler(context: any) {
     consentNoticeDetails?.data_processors,
     {
       consentReceiptJWS: consentReceiptJWS,
+      transactionId: body.transactionId
     },
   );
   console.log("=".repeat(60));
