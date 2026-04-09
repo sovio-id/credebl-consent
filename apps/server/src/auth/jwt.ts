@@ -81,6 +81,8 @@ export const jwtAuth = createMiddleware(async (c, next) => {
   // const paramRegex = "([^/]+)"; // Matches any character except /
   const publicRoutes = [
     { method: "GET", path: "/api/consent-notice/:noticeId" },
+    { method: "POST", path: "/api/consent-receipt" },
+    { method: "POST", path: "/api/consent-receipt/withdraw" },
   ];
   console.log(`Incoming request: ${c.req.method} ${c.req.path}`);
   const isPublicNew = isRouteMatch(c.req.method, c.req.path, publicRoutes);
