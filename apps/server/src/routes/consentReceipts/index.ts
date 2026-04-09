@@ -43,7 +43,8 @@ async function requireSignatureAuth(c: any, next: any) {
         const payloadToVerify = `${timestamp}.${rawBody}`;
 
         const publicKey = createPublicKey(Buffer.from(pubKeyBase64, "base64").toString("utf-8"));
-        const isVerified = verify("sha256", Buffer.from(payloadToVerify), publicKey, Buffer.from(signature, "base64"));
+        const algorithm = publicKey.asymmetricKeyType === 'ed25519' ? null : "sha256";
+        const isVerified = verify(algorithm, Buffer.from(payloadToVerify), publicKey, Buffer.from(signature, "base64"));
 
         if (!isVerified) throw new HTTPException(401, { message: "Invalid signature" });
     } catch (err: any) {
