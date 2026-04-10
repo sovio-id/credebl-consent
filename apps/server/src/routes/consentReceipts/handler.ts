@@ -632,7 +632,7 @@ export async function withdrawConsentHandler(context: any) {
     consentNoticeDetails?.data_processors,
     {
       consentReceiptJWS: consentReceiptJWS,
-      transactionId: body.transactionId,
+      transactionId: transactionId,
     },
   );
   console.log("=".repeat(60));
