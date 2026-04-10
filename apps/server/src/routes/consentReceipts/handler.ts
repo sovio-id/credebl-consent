@@ -151,23 +151,14 @@ export async function signJws(
   const privateKeyPem = Buffer.from(privateKeyBase64, "base64").toString(
     "utf8",
   );
-  let detectedAlgorithm: KeyAlgorithm = algorithm;
-  const keyObject = createPrivateKey(privateKeyPem);
-  if (keyObject.asymmetricKeyType === "ed25519") {
-    detectedAlgorithm = "EdDSA";
-  } else if (keyObject.asymmetricKeyType === "ec") {
-    detectedAlgorithm = "ES256";
-  } else if (keyObject.asymmetricKeyType === "rsa") {
-    detectedAlgorithm = "RS256";
-  }
 
   // Import key for JOSE
-  const key = await importPKCS8(privateKeyPem, detectedAlgorithm);
+  const key = await importPKCS8(privateKeyPem, algorithm);
 
   // Create JWS
   const jws = await new CompactSign(payloadBytes)
     .setProtectedHeader({
-      alg: detectedAlgorithm,
+      alg: algorithm,
       typ: "JWT",
       ...headers,
     })
