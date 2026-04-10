@@ -246,32 +246,46 @@ async function callConsentEndpoint(
   if (accessToken) {
     headers["Authorization"] = `Bearer ${accessToken}`;
   }
-  const response = await fetch(url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  try {
 
-  if (!response.ok) {
-    throw new Error(`Failed to call consent endpoint: ${response.statusText}`);
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+   console.log(`Received response from consent endpoint at ${url}: `,response.status);
+    if (!(response.status==200 || response.status==201) ) {
+      throw new Error(
+        `Failed to call consent endpoint: ${response.statusText}`,
+      );
+    }
+
+    return response.json();
+  } catch (error) {
+    console.error(
+      `Error calling consent endpoint at ${url}: ${JSON.stringify(error)}`,
+      error,
+    );
+    throw error;
   }
-
-  return response.json();
 }
 
 async function handleDataProcessorAcquisitionRequests(
   dataProcessorDetails: any,
-  payload: { consentReceiptJWS: any, transactionId: string },
+  payload: { consentReceiptJWS: any; transactionId: string },
 ) {
-
   const results = await Promise.all(
     dataProcessorDetails.map(async (item: any) => {
-
       if (item.authenticationConfig && item.authenticationConfig !== "none") {
         // Implement flow to call the API with authentication
       }
-      if (!item.authenticationConfig || (item.authenticationConfig && item.authenticationConfig === "none")) {
-        console.log(`Processing Consent AcquisitionRequests for data processor: ${item.organizationName}`);
+      if (
+        !item.authenticationConfig ||
+        (item.authenticationConfig && item.authenticationConfig === "none")
+      ) {
+        console.log(
+          `Processing Consent AcquisitionRequests for data processor: ${item.organizationName}`,
+        );
         return await callConsentEndpoint(item.acquisition_method, payload);
       }
     }),
@@ -281,7 +295,7 @@ async function handleDataProcessorAcquisitionRequests(
 
 async function handleDataProcessorConsentWithdrawRequests(
   dataProcessorDetails: any,
-  payload: { consentReceiptJWS: any, transactionId: string },
+  payload: { consentReceiptJWS: any; transactionId: string },
 ) {
   console.log("inside the handle data processor");
   const results = await Promise.all(
@@ -289,8 +303,13 @@ async function handleDataProcessorConsentWithdrawRequests(
       if (item.authenticationConfig && item.authenticationConfig !== "none") {
         // Implement flow to call the API with authentication
       }
-      if (!item.authenticationConfig || (item.authenticationConfig && item.authenticationConfig === "none")) {
-        console.log(`Processing Consent Withdrawal Requests for data processor: ${item.organizationName}`);
+      if (
+        !item.authenticationConfig ||
+        (item.authenticationConfig && item.authenticationConfig === "none")
+      ) {
+        console.log(
+          `Processing Consent Withdrawal Requests for data processor: ${item.organizationName}`,
+        );
         return await callConsentEndpoint(item.withdrawal_method, payload);
       }
     }),
@@ -609,62 +628,61 @@ export async function withdrawConsentHandler(context: any) {
     consentNoticeDetails?.data_processors,
     {
       consentReceiptJWS: consentReceiptJWS,
-      transactionId: body.transactionId
+      transactionId: body.transactionId,
     },
   );
   console.log("=".repeat(60));
-  console.log('Data processor call done')
+  console.log("Data processor call done");
   console.log("=".repeat(60));
   if (dataProcessorResult) {
+    // Update the DB with latest status and event
+    const [updatedConsentRecord] = await db
+      .update(schema.consentRecords)
+      .set({
+        record: decodedConsentRecord.consentRecord,
+        status: ConsentRecordStatus.CONSENT_WITHDRAW,
+        updated_at: new Date(),
+      })
+      .where(
+        eq(
+          schema.consentRecords.id,
+          decodedConsentRecord.consentRecord.consentId,
+        ),
+      )
+      .returning();
+    if (!updatedConsentRecord) {
+      return context.json(
+        { error: "Failed to update the consent receipt" },
+        400 as const,
+      );
+    }
 
-  // Update the DB with latest status and event
-  const [updatedConsentRecord] = await db
-    .update(schema.consentRecords)
-    .set({
-      record: decodedConsentRecord.consentRecord,
-      status: ConsentRecordStatus.CONSENT_WITHDRAW,
-      updated_at: new Date(),
-    })
-    .where(
-      eq(
-        schema.consentRecords.id,
-        decodedConsentRecord.consentRecord.consentId,
-      ),
-    )
-    .returning();
-  if (!updatedConsentRecord) {
-    return context.json(
-      { error: "Failed to update the consent receipt" },
-      400 as const,
-    );
+    const [updatedConsentReceipt] = await db
+      .update(schema.consentReceipts)
+      .set({
+        consentRecordJWT: body.consentRecordJWT,
+        status: ConsentRecordStatus.CONSENT_WITHDRAW,
+        updated_at: new Date(),
+      })
+      .where(
+        eq(
+          schema.consentReceipts.consent_id,
+          decodedConsentRecord.consentRecord.consentId,
+        ),
+      )
+      .returning();
+    if (!updatedConsentReceipt) {
+      return context.json(
+        { error: "Failed to update the consent receipt" },
+        400 as const,
+      );
+    }
+    console.log("=".repeat(60));
+    console.log("Database updated");
+    console.log("=".repeat(60));
+    return context.json({ consentReceiptJWS: mergedControllerSign }, 201);
   }
-
-  const [updatedConsentReceipt] = await db
-    .update(schema.consentReceipts)
-    .set({
-      consentRecordJWT: body.consentRecordJWT,
-      status: ConsentRecordStatus.CONSENT_WITHDRAW,
-      updated_at: new Date(),
-    })
-    .where(
-      eq(
-        schema.consentReceipts.consent_id,
-        decodedConsentRecord.consentRecord.consentId,
-      ),
-    )
-    .returning();
-  if (!updatedConsentReceipt) {
-    return context.json(
-      { error: "Failed to update the consent receipt" },
-      400 as const,
-    );
-  }
-  console.log("=".repeat(60));
-  console.log('Database updated')
-  console.log("=".repeat(60));
-  return context.json({consentReceiptJWS: mergedControllerSign}, 201);
-}
-return context.json({ error: "Internal server error" }, 500 as const);
+  return context.json({ error: "Internal server error" }, 500 as const);
 }
 
 export function verifyConsentReceiptHandler(context: any) {
