@@ -247,14 +247,18 @@ async function callConsentEndpoint(
     headers["Authorization"] = `Bearer ${accessToken}`;
   }
   try {
-
+    console.log(`Calling consent endpoint at ${url} with payload: ${JSON.stringify(payload)}`, payload);
+     console.log(`Calling consent endpoint with headers:`, headers);
     const response = await fetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
     });
-   console.log(`Received response from consent endpoint at ${url}: `,response.status);
-    if (!(response.status==200 || response.status==201) ) {
+    console.log(
+      `Received response from consent endpoint at ${url}: `,
+      response.status,
+    );
+    if (!(response.status == 200 || response.status == 201)) {
       throw new Error(
         `Failed to call consent endpoint: ${response.statusText}`,
       );
