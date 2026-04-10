@@ -631,7 +631,7 @@ export async function withdrawConsentHandler(context: any) {
   const dataProcessorResult = await handleDataProcessorConsentWithdrawRequests(
     consentNoticeDetails?.data_processors,
     {
-      consentReceiptJWS: consentReceiptJWS,
+      consentReceiptJWS: mergedControllerSign,
       transactionId: transactionId,
     },
   );
