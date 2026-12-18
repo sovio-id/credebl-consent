@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   createConsentNoticeResponseSchema,

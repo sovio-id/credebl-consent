@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import { HTTPException } from "hono/http-exception";
 import { createMiddleware } from "hono/factory";
 import type { AuthUser, CredeblRole, EcosystemRole } from "./types";

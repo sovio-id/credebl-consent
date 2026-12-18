@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createConsentNoticeRoute, deleteConsentNoticeRoute, getAllConsentNoticesRoute, getConsentNoticeRoute, updateConsentNoticeRoute } from "./routes";
 import { createConsentNoticeHandler, deleteConsentNoticeHandler, getAllConsentNoticesHandler, getConsentNoticeHandler, updateConsentNoticeHandler } from "./handler";

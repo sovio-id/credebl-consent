@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import type { Context } from "hono";
 
 export const CREDEBL_ROLES = [

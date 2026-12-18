@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createPublicKey, verify } from "crypto";
 import { Buffer } from "buffer";

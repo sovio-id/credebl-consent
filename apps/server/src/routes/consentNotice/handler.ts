@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import db, { schema } from "@consent-management-service/db";
 import { eq, getTableColumns, and, desc, count, or, ilike } from "drizzle-orm";
 import { customAlphabet } from "nanoid";

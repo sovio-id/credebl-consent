@@ -34,4 +34,4 @@ See the [environment variable reference](dev.README.md#3-setup) for details on e
 
 Copyright 2026 AYANWORKS.
 
-Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Source files carry an `SPDX-License-Identifier: Apache-2.0` header.

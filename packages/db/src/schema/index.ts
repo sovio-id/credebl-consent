@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 import { pgSchema, text, timestamp, uuid, jsonb } from "drizzle-orm/pg-core";
 
 export const auth = pgSchema(

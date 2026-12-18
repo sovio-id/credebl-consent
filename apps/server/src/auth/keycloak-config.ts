@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 AYANWORKS
+
 export type InstanceEnvironment = "LOCAL" | "DEV" | "QA" | "PROD";
 export type InstanceMode = "DEV" | "QA" | "PROD";
 
