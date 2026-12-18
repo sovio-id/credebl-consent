@@ -5,15 +5,8 @@ import db, { schema } from "@consent-management-service/db";
 import { eq, getTableColumns, and, desc, count, or, ilike } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import z from "zod";
-import {
-  SecretsManagerClient,
-  CreateSecretCommand,
-} from "@aws-sdk/client-secrets-manager";
 
 const nanoid = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 8);
-const client = new SecretsManagerClient({
-  region: process.env.AWS_REGION || "ap-south-1",
-});
 type DataProcessor = {
   role: string;
   organizationName: string;
@@ -40,7 +33,7 @@ async function storeConfig(configDetails: { type: string; config: any }) {
   );
   // TODO: add logic to insert values in AWS secrete manager
   const uuidForSecrete = crypto.randomUUID();
-  const { type, config } = configDetails;
+  const { type } = configDetails;
   const secretName = `processor/${uuidForSecrete}/${type}`;
   // const command = new CreateSecretCommand({
   //   Name: secretName,

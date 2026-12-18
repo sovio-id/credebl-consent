@@ -3,17 +3,10 @@
 
 import { eq } from "drizzle-orm";
 import db, { schema } from "@consent-management-service/db";
-import {
-  createHash,
-  createHmac,
-  createPrivateKey,
-  createPublicKey,
-  createSign,
-  createVerify,
-} from "crypto";
+import { createHmac } from "crypto";
 import * as jwt from "jsonwebtoken";
 import canonicalize from "canonicalize";
-import { CompactSign, importPKCS8, importSPKI, jwtVerify, SignJWT } from "jose";
+import { CompactSign, importPKCS8 } from "jose";
 import { Resolver, type JsonWebKey } from "did-resolver";
 import { getResolver as getKeyResolver } from "key-did-resolver";
 import { getResolver as getWebResolver } from "web-did-resolver";
@@ -176,24 +169,6 @@ export async function signJws(
     payload: payloadPart,
     signature,
   };
-}
-
-function getReceiptWithoutProof(receipt: any): Record<string, unknown> {
-  const { proof, ...receiptWithoutProof } = receipt as unknown as Record<
-    string,
-    unknown
-  >;
-  return receiptWithoutProof;
-}
-
-async function generateReceiptHash(receipt: any): Promise<string> {
-  const receiptWithoutProof = getReceiptWithoutProof(receipt);
-  const canonicalJson = canonicalize(
-    receiptWithoutProof as unknown as Record<string, unknown>,
-  );
-  return createHash("sha256")
-    .update(JSON.stringify(canonicalJson))
-    .digest("hex");
 }
 
 async function signReceipt(
@@ -456,7 +431,7 @@ export async function createConsentReceiptHandler(context: any) {
         409 as const,
       );
     }
-    const [insertedRow] = await db
+    await db
       .insert(schema.consentReceipts)
       .values({
         ...body,

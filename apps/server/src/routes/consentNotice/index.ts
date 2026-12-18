@@ -16,7 +16,7 @@ app.use(createConsentNoticeRoute.getRoutingPath(), async (c, next) => {
 app.openapi(createConsentNoticeRoute, createConsentNoticeHandler);
 
 // Define the route for retrieving a consent notice by ID or notice code
-app.use(getConsentNoticeRoute.getRoutingPath(), async (c, next) => {
+app.use(getConsentNoticeRoute.getRoutingPath(), async (_c, next) => {
 	await next();
 });
 app.openapi(getConsentNoticeRoute, getConsentNoticeHandler);

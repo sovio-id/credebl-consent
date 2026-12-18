@@ -9,7 +9,6 @@ import {
   deleteConsentReceiptRoute,
   getAllConsentReceiptsRoute,
   getConsentReceiptRoute,
-  verifyConsentReceiptRoute,
   withdrawConsentReceiptRoute,
 } from "./routes";
 import { requireAdminAccess } from "@/auth";
@@ -18,7 +17,6 @@ import {
   deleteConsentReceiptHandler,
   getAllConsentReceiptsHandler,
   getConsentReceiptHandler,
-  verifyConsentReceiptHandler,
   withdrawConsentHandler,
 } from "./handler";
 import { HTTPException } from "hono/http-exception";
