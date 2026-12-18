@@ -30,6 +30,10 @@ See the [environment variable reference](dev.README.md#3-setup) for details on e
 - `packages/env` – environment validation
 - `packages/config` – shared configuration
 
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License and copyright
 
 Copyright 2026 AYANWORKS.
