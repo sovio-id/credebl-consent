@@ -2,6 +2,8 @@
 
 Consent Management Service for the [CREDEBL](https://credebl.id) platform, built for the Digital Personal Data Protection (DPDP) Act 2023.
 
+> **Project status:** this repository is intended to become part of the [CREDEBL](https://github.com/credebl) project under [LF Decentralized Trust](https://www.lfdecentralizedtrust.org/). Until then it is maintained by AYANWORKS.
+
 It provides APIs to create and fetch **consent notices**, issue signed **consent receipts** (submit consent records), and handle **consent withdrawal**. The data model follows [ISO/IEC TS 27560](https://www.iso.org/obp/ui/en/#iso:std:iso-iec:ts:27560:ed-1:v1:en) and the [Data Privacy Vocabulary (DPV)](https://w3c.github.io/dpv/guides/consent-27560).
 
 ## Documentation
@@ -28,6 +30,8 @@ See the [environment variable reference](dev.README.md#3-setup) for details on e
 - `packages/env` – environment validation
 - `packages/config` – shared configuration
 
-## License
+## License and copyright
 
-Licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 AYANWORKS.
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
