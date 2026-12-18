@@ -21,6 +21,7 @@
   "devDependencies": {
     "@consent-management-service/config": "workspace:*",
     "@types/bun": "catalog:",
+    "@types/jsonwebtoken": "^9.0.10",
     "tsdown": "^0.16.5",
     "typescript": "catalog:"
   }

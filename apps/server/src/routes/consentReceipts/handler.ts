@@ -312,7 +312,7 @@ export async function createConsentReceiptHandler(context: any) {
   const decodedConsentRecord: any = jwt.decode(body.consentRecordJWT);
   const userDID = decodedConsentRecord.consentRecord.dataPrincipal.id;
   // step-2: create hmac hash with received user did and generate the hash do sign using master secrete.
-  const didBuffer: Uint8Array = Buffer.from(userDID || "");
+  const didBuffer = Buffer.from(userDID || "");
   if (!didBuffer) {
     return context.json(
       { error: "Invalid JWS payload: missing user DID" },
@@ -505,7 +505,7 @@ export async function withdrawConsentHandler(context: any) {
   console.log("transactionId", transactionId);
   const decodedConsentRecord: any = jwt.decode(body.consentRecordJWT);
   const userDID = decodedConsentRecord.consentRecord.dataPrincipal.id;
-  const didBuffer: Uint8Array = Buffer.from(userDID || "");
+  const didBuffer = Buffer.from(userDID || "");
   if (!didBuffer) {
     return context.json(
       { error: "Invalid JWS payload: missing user DID" },

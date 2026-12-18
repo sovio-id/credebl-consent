@@ -21,9 +21,9 @@ import {
 } from "./handler";
 import { HTTPException } from "hono/http-exception";
 
-const app = new OpenAPIHono();
+const app = new OpenAPIHono<{ Variables: { user: unknown } }>();
 
-async function requireSignatureAuth(c: any, next: any) {
+export async function requireSignatureAuth(c: any, next: any) {
   const keyId = c.req.header("x-key-id");
   const signature = c.req.header("x-signature");
   const timestamp = c.req.header("x-timestamp");
