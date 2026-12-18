@@ -26,7 +26,7 @@ This service was developed with reference to **[ISO/IEC TS 27560](https://www.is
 ## 2. Sequence diagram
 
 
-![CMSWorkflow](https://hackmd.io/_uploads/H1L8C_cj-g.png)
+![CMSWorkflow](docs/sequence-diagram.png)
 
 
 ---
@@ -73,6 +73,11 @@ CONTROLLER_PRIVATE_KEY=
 
 # Consent Configuration
 VALID_UNTIL_HOURS=
+
+# Client public keys (JSON object of key id to base64-encoded public key)
+CLIENT_PUBLIC_KEYS=
+# Active client public key id from CLIENT_PUBLIC_KEYS
+ACTIVE_CLIENT_PUBLIC_KEY_ID=
 
 # AWS Configuration (WIP)
 AWS_ACCESS_KEY_ID=
